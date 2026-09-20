@@ -363,9 +363,13 @@ export default function InventoryPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Fotografía de la Pieza</label>
                 <ImageUploader
+                  label="Fotografía de la Pieza"
                   value={form.imagen_url}
                   onChange={(url) => setForm({ ...form, imagen_url: url })}
                   category="catalog"
+                  mockupTitle={form.nombre || "Pieza en Acero Inoxidable"}
+                  mockupBadge="INVENTARIO CONTAINER"
+                  mockupSubtitle={form.categoria ? `Categoría: ${form.categoria} • Mellos Truck` : "Repuesto & Lujo para Carga Pesada"}
                 />
               </div>
 

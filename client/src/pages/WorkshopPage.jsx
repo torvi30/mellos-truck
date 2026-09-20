@@ -664,9 +664,13 @@ export default function WorkshopPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto de Ingreso (Antes)</label>
                 <ImageUploader
+                  label="Foto de Ingreso (Antes)"
                   value={createForm.before_url}
                   onChange={(url) => setCreateForm({ ...createForm, before_url: url })}
                   category="workshop"
+                  mockupTitle={createForm.placa ? `${createForm.modelo || 'Mula'} - Placa ${createForm.placa}` : "Ingreso al Taller"}
+                  mockupBadge="INGRESO A TALLER"
+                  mockupSubtitle={createForm.descripcion || "Fabricación de accesorios y modificación pesada"}
                 />
               </div>
 
@@ -869,20 +873,53 @@ export default function WorkshopPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto de Ingreso (Antes)</label>
                 <ImageUploader
+                  label="Foto de Ingreso (Antes)"
                   value={editBeforeUrl}
                   onChange={(url) => setEditBeforeUrl(url)}
                   category="workshop"
+                  mockupTitle={`${activeTruckDetail?.modelo || 'Mula'} - Placa ${activeTruckDetail?.placa || ''}`}
+                  mockupBadge="ESTADO INICIAL"
+                  mockupSubtitle="Ingreso al área de pailería / taller"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto de Entrega (Después)</label>
                 <ImageUploader
+                  label="Foto de Entrega (Después)"
                   value={editAfterUrl}
                   onChange={(url) => setEditAfterUrl(url)}
                   category="workshop"
+                  mockupTitle={`${activeTruckDetail?.modelo || 'Mula'} - Placa ${activeTruckDetail?.placa || ''}`}
+                  mockupBadge="ENTREGA FINAL"
+                  mockupSubtitle="Modificación artesanal y pulido espejo concluido"
                 />
               </div>
+
+              {/* Previsualización Interactiva de Transformación en Vivo */}
+              {editBeforeUrl && editAfterUrl && (
+                <div className="rounded-2xl border border-amber-500/30 bg-carbon-950 p-4 space-y-3 shadow-2xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+                      <span className="text-xs font-black text-white uppercase tracking-wider">
+                        Previsualización de Transformación (Antes vs Después)
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">
+                      Slider Interactivo
+                    </span>
+                  </div>
+                  <div className="rounded-xl overflow-hidden border border-white/10 shadow-inner">
+                    <BeforeAfterSlider
+                      beforeImage={editBeforeUrl}
+                      afterImage={editAfterUrl}
+                      beforeLabel="ESTADO INICIAL"
+                      afterLabel="ACABADO MELLOS TRUCK"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer de Acciones del Modal */}

@@ -320,17 +320,23 @@ export default function MagicLinksStudioPage() {
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto de Llegada (Antes)</label>
                   <ImageUploader
+                    label="Foto de Llegada (Antes)"
                     value={form.before_url}
                     onChange={(url) => setForm({ ...form, before_url: url })}
                     category="showroom"
+                    mockupTitle={form.modelo ? `${form.modelo} - Placa ${form.placa}` : "Llegada al Taller"}
+                    mockupBadge="ANTES"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto de Entrega (Después)</label>
                   <ImageUploader
+                    label="Foto de Entrega (Después)"
                     value={form.after_url}
                     onChange={(url) => setForm({ ...form, after_url: url })}
                     category="showroom"
+                    mockupTitle={form.modelo ? `${form.modelo} - Placa ${form.placa}` : "Entrega Final"}
+                    mockupBadge="DESPUÉS"
                   />
                 </div>
               </div>
