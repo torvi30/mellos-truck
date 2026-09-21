@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import ImageUploader from "../components/ImageUploader";
 import { productsService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast } from "../utils/alerts";
+import { exportInventoryToCsv } from "../utils/exportToCsv";
 import {
   Package,
   Plus,
@@ -12,6 +13,7 @@ import {
   Filter,
   X,
   Sparkles,
+  Download,
 } from "lucide-react";
 
 export default function InventoryPage() {
@@ -98,6 +100,16 @@ export default function InventoryPage() {
     }
   };
 
+  const handleExportCsv = () => {
+    if (!products || products.length === 0) {
+      showErrorToast("No hay productos en inventario para exportar.");
+      return;
+    }
+    const today = new Date().toISOString().split("T")[0];
+    exportInventoryToCsv(products, `kardex_inventario_mellos_truck_${today}.csv`);
+    showSuccessToast(`¡Kardex con ${products.length} productos exportado a Excel exitosamente!`);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. Header de Página */}
@@ -115,13 +127,24 @@ export default function InventoryPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>+ Nuevo Repuesto / Lujo</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <button
+            onClick={handleExportCsv}
+            title="Exportar inventario y Kardex a archivo Excel / CSV"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-200 border border-white/10 hover:border-emerald-500/50 hover:text-emerald-400 transition-all cursor-pointer shadow-md"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Exportar Kardex</span>
+          </button>
+
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>+ Nuevo Repuesto / Lujo</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. Banner de Alerta si hay stock crítico */}

@@ -7,6 +7,7 @@ import {
   convertToWorkshopRequest,
 } from "../api/api";
 import { showSuccessToast, showErrorToast } from "../utils/alerts";
+import { exportQuotesToCsv } from "../utils/exportToCsv";
 import {
   FileText,
   Plus,
@@ -19,6 +20,7 @@ import {
   Car,
   MapPin,
   Filter,
+  Download,
 } from "lucide-react";
 
 export default function QuotesPage() {
@@ -192,6 +194,16 @@ export default function QuotesPage() {
     }
   };
 
+  const handleExportCsv = () => {
+    if (!quotes || quotes.length === 0) {
+      showErrorToast("No hay cotizaciones para exportar.");
+      return;
+    }
+    const today = new Date().toISOString().split("T")[0];
+    exportQuotesToCsv(quotes, `cotizaciones_mellos_truck_${today}.csv`);
+    showSuccessToast(`¡Exportadas ${quotes.length} cotizaciones a Excel exitosamente!`);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. Header de Cotizaciones */}
@@ -209,13 +221,24 @@ export default function QuotesPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>+ Nueva Cotización</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <button
+            onClick={handleExportCsv}
+            title="Exportar cotizaciones a archivo Excel / CSV"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-200 border border-white/10 hover:border-emerald-500/50 hover:text-emerald-400 transition-all cursor-pointer shadow-md"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Exportar Cotizaciones</span>
+          </button>
+
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>+ Nueva Cotización</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. Barra de Métricas de Cotización */}

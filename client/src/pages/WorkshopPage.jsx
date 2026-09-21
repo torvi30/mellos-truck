@@ -6,6 +6,7 @@ import InvoiceModal from "../components/InvoiceModal";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { workOrdersService, productsService, showroomService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast, showConfirmAlert } from "../utils/alerts";
+import { exportWorkshopOrdersToCsv } from "../utils/exportToCsv";
 import {
   Wrench,
   Plus,
@@ -31,6 +32,7 @@ import {
   Eye,
   Copy,
   Send,
+  Download,
 } from "lucide-react";
 
 const STAGES = [
@@ -420,6 +422,20 @@ export default function WorkshopPage() {
     );
   });
 
+  const handleExportCsv = () => {
+    const dataset = activeView === "kanban" ? orders : archivedOrders;
+    if (!dataset || dataset.length === 0) {
+      showErrorToast("No hay órdenes registradas para exportar en esta vista.");
+      return;
+    }
+    const today = new Date().toISOString().split("T")[0];
+    const name = activeView === "kanban"
+      ? `mellos_truck_patio_activo_${today}.csv`
+      : `mellos_truck_historico_taller_${today}.csv`;
+    exportWorkshopOrdersToCsv(dataset, name);
+    showSuccessToast(`¡Exportadas ${dataset.length} órdenes a Excel/CSV exitosamente!`);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. Header de Taller */}
@@ -437,7 +453,7 @@ export default function WorkshopPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           {/* Switch de Vista: Kanban vs Historial */}
           <div className="bg-carbon-900 p-1 rounded-xl border border-white/10 flex gap-1">
             <button
@@ -465,8 +481,17 @@ export default function WorkshopPage() {
           </div>
 
           <button
+            onClick={handleExportCsv}
+            title="Exportar órdenes a archivo Excel / CSV con formato contable"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs bg-carbon-900 hover:bg-carbon-800 text-slate-200 border border-white/10 hover:border-emerald-500/50 hover:text-emerald-400 transition-all cursor-pointer shadow-md"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Exportar Excel</span>
+          </button>
+
+          <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>+ Ingresar Mula</span>
