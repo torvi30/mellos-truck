@@ -510,12 +510,24 @@ export const INITIAL_VEHICLES = [
     client_name: "Don Carlos Rodríguez",
     client_phone: "573104567890",
     plate: "WTL-892",
+    city: "Bogotá D.C.",
     brand: "Kenworth",
     line: "T800 Aerocab",
     model: "2024",
     vehicle_type: "Tractomula",
     color: "Azul Medianoche Metalizado",
-    notes: 'Bomper de acero de 20" instalado, visera y cornetas.',
+    engine: "Cummins ISX 450 HP",
+    transmission: "Eaton Fuller 18 Vel",
+    traction: "6x4 Doble Troque",
+    accessories: [
+      'Bomper 20" Inox 304',
+      "Visera Gangsta Espejo",
+      "Cornetas Hadley 24V",
+      "Rines Alcoa Pulidos",
+      "Tanques Pulidos Espejo",
+    ],
+    image_url: "/images/showroom/kenworth_after.jpg",
+    notes: 'Bomper de acero de 20" instalado, visera gangsta y cornetas.',
     created_at: new Date().toISOString(),
   },
   {
@@ -524,12 +536,71 @@ export const INITIAL_VEHICLES = [
     client_name: "Julián Morales",
     client_phone: "573159876543",
     plate: "UFX-119",
+    city: "Medellín",
     brand: "Freightliner",
-    line: "Cascadia",
+    line: "Cascadia Evolution",
     model: "2023",
     vehicle_type: "Tractomula",
     color: "Blanco Diamante",
+    engine: "Detroit DD15 505 HP",
+    transmission: "Eaton Fuller 18 Vel",
+    traction: "6x4 Doble Troque",
+    accessories: [
+      "Rines Alcoa Pulidos con Spikes",
+      "Visera en Acero 304",
+      "Luces Galoneras LED",
+    ],
+    image_url: "/images/showroom/kenworth_before.jpg",
     notes: "Rines Alcoa pulidos con spikes en punta.",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "v-3",
+    client_id: "c-3",
+    client_name: "Transportes El Samán",
+    client_phone: "573117894561",
+    plate: "SSZ-404",
+    city: "Bucaramanga",
+    brand: "Mack",
+    line: "Anthem Elite",
+    model: "2025",
+    vehicle_type: "Tractomula",
+    color: "Gris Titanio Mate",
+    engine: "Mack MP8 505 HP",
+    transmission: "mDRIVE HD 12 Vel",
+    traction: "6x4 Doble Troque",
+    accessories: [
+      'Bomper 18" Inox Biselado',
+      "Tapas de Tuerca Spikes",
+      "Deflector Aerodinámico",
+    ],
+    image_url: "/images/showroom/mack_truck_custom.jpg",
+    notes: "Flota de carga pesada con adecuación de iluminación LED y bomper.",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "v-4",
+    client_id: "c-1",
+    client_name: "Don Carlos Rodríguez",
+    client_phone: "573104567890",
+    plate: "KLO-550",
+    city: "Cali",
+    brand: "Peterbilt",
+    line: "389 Pride & Class",
+    model: "2022",
+    vehicle_type: "Tractomula",
+    color: "Negro Obsidiana & Cromo",
+    engine: "Cat C15 Acert 550 HP",
+    transmission: "Eaton Fuller 18 Vel",
+    traction: "6x4 Doble Troque",
+    accessories: [
+      'Salidas de Escape 7" Pulidas',
+      'Bomper Texas 22" Inox',
+      "Visera Pajarita Cromo",
+      "Cajas de Batería Pulidas",
+    ],
+    image_url: "/images/showroom/peterbilt_truck_custom.jpg",
+    notes: "Proyecto clásico customizado para exhibición y transporte intermunicipal.",
     created_at: new Date().toISOString(),
   },
 ];
@@ -1312,6 +1383,29 @@ export const vehiclesService = {
     list.unshift(newV);
     setLocalCollection("vehicles", list);
     return { vehicleId: newV.id, message: "Vehículo registrado" };
+  },
+
+  async update(id, data) {
+    const cleanData = {
+      ...data,
+      plate: (data.plate || "").toUpperCase().trim(),
+      updated_at: new Date().toISOString(),
+    };
+    if (isConfigured && db) {
+      try {
+        await updateDoc(doc(db, "vehicles", String(id)), cleanData);
+        return { success: true, message: "Vehículo actualizado en Firebase" };
+      } catch (e) {
+        console.warn("Error actualizando vehículo en Firestore, usando fallback local", e);
+      }
+    }
+    const list = getLocalCollection("vehicles", INITIAL_VEHICLES);
+    const idx = list.findIndex((v) => String(v.id) === String(id));
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...cleanData };
+      setLocalCollection("vehicles", list);
+    }
+    return { success: true, message: "Vehículo actualizado" };
   },
 
   async delete(id) {
