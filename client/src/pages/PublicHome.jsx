@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import TransformationShowcase from "../components/TransformationShowcase";
 import QuickQuoteModal from "../components/QuickQuoteModal";
+import ProductDetailModal from "../components/ProductDetailModal";
 import { settingsService, productsService, quotesService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast } from "../utils/alerts";
 import {
@@ -28,6 +29,7 @@ import {
   Minus,
   Star,
   Quote,
+  Eye,
 } from "lucide-react";
 
 export default function PublicHome() {
@@ -38,6 +40,7 @@ export default function PublicHome() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [quoteInitialService, setQuoteInitialService] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   // Carrito de cotización rápida de repuestos Container 4K
   const [quoteCart, setQuoteCart] = useState([]);
@@ -497,14 +500,23 @@ export default function PublicHome() {
             {liveProducts.map((prod) => (
               <div
                 key={prod.id}
-                className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-amber-500/30 transition-all flex flex-col justify-between group"
+                onClick={() => setSelectedProduct(prod)}
+                className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-amber-500/50 hover:shadow-2xl hover:shadow-amber-500/10 transition-all flex flex-col justify-between group cursor-pointer"
               >
                 <div className="relative h-48 bg-carbon-950 overflow-hidden">
                   <img
                     src={prod.imagen_url || "/images/showroom/detail_bumper_chrome.jpg"}
                     alt={prod.nombre}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                   />
+                  {/* Overlay interactivo en hover */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/85 via-carbon-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <span className="px-3.5 py-1.5 rounded-xl bg-carbon-950/90 text-amber-400 font-black text-xs border border-amber-500/30 flex items-center gap-1.5 shadow-xl transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Ver Ficha de Pieza</span>
+                    </span>
+                  </div>
+
                   <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded bg-carbon-950/90 backdrop-blur-md text-[10px] font-black uppercase tracking-wider text-amber-400 border border-white/10">
                     {prod.categoria}
                   </span>
@@ -513,7 +525,7 @@ export default function PublicHome() {
                 <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
                   <div>
                     <span className="text-[10px] font-mono text-slate-400 block mb-1">SKU: {prod.sku}</span>
-                    <h3 className="font-extrabold text-sm text-white line-clamp-2 leading-snug">
+                    <h3 className="font-extrabold text-sm text-white line-clamp-2 leading-snug group-hover:text-amber-400 transition-colors">
                       {prod.nombre}
                     </h3>
                   </div>
@@ -521,15 +533,15 @@ export default function PublicHome() {
                   <div className="pt-3 border-t border-white/5 flex items-center justify-between">
                     <div>
                       <div className="text-[10px] uppercase text-slate-400 font-bold">Precio Taller</div>
-                      <div className="text-base font-extrabold text-amber-400">
+                      <div className="text-base font-extrabold text-amber-400 font-mono">
                         ${Number(prod.precio || 0).toLocaleString()}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => handleAddToCart(prod)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                           quoteCart.some((it) => it.id === prod.id)
                             ? "bg-amber-500 text-carbon-950 font-black shadow-md shadow-amber-500/20"
                             : "bg-carbon-900 text-slate-300 border border-white/10 hover:border-amber-500/40 hover:text-white"
@@ -545,11 +557,11 @@ export default function PublicHome() {
                       </button>
 
                       <button
-                        onClick={() => handleOpenQuote(prod.nombre)}
-                        className="p-1.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-carbon-950 transition-all"
-                        title="Cotizar directo por formulario"
+                        onClick={() => setSelectedProduct(prod)}
+                        className="p-1.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-carbon-950 transition-all cursor-pointer"
+                        title="Ver Ficha Técnica de la Pieza"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -868,6 +880,19 @@ export default function PublicHome() {
         onClose={() => setIsQuoteModalOpen(false)}
         initialService={quoteInitialService}
       />
+
+      {/* Modal Cinemático de Ficha de Producto / Pieza Container */}
+      {selectedProduct && (
+        <ProductDetailModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+          onAddToCart={handleAddToCart}
+          onOpenQuote={handleOpenQuote}
+          whatsappNumber={config?.whatsappNumber}
+          relatedProducts={liveProducts}
+          onSelectProduct={(p) => setSelectedProduct(p)}
+        />
+      )}
 
       {/* 8. Barra Flotante de Cotización Multirrepuesto (Dock Container 4K) */}
       {quoteCart.length > 0 && (

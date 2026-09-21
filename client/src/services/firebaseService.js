@@ -35,6 +35,18 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 2,
     categoria: "Acero Inoxidable",
     imagen_url: "/images/showroom/detail_bumper_chrome.jpg",
+    descripcion:
+      'Fabricado en lámina de acero inoxidable quirúrgico calidad 304 calibre 10 con corte láser CNC computarizado. Acabado pulido a espejo grado automotriz de alta refracción, bahías de alojamiento para luces galoneras LED estancas y platinas reforzadas para montaje directo sobre chasis original sin necesidad de perforar vigas estructurales.',
+    material: "Acero Inox 304 Calibre 10 (Grado Espejo)",
+    compatibilidad: ["Kenworth T800", "Kenworth W900", "Peterbilt 389", "Freightliner Cascadia", "Universal Pesados"],
+    tiempo_instalacion: "3 a 4 Horas en Patio de Taller",
+    garantia: "Garantía de por vida en soldadura TIG y contra óxido",
+    incluye: [
+      "Platinas de anclaje reforzadas en acero estructural",
+      "Tornillería galvanizada Grado 8 con arandelas de presión",
+      "Empaques antivibración de caucho nitrilo de alta densidad",
+      "Ranuras listas para luces galoneras LED",
+    ],
     created_at: new Date().toISOString(),
   },
   {
@@ -46,6 +58,17 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 3,
     categoria: "Acero Inoxidable",
     imagen_url: "/images/showroom/detail_visera_cornetas.jpg",
+    descripcion:
+      "Diseño aerodinámico tipo Gangsta Drop Visor fabricado en acero inoxidable 304 de calibre 10. Proporciona una mirada agresiva e imponente a la cabina a la vez que reduce drásticamente el resplandor solar en carretera. Ajuste milimétrico con el contorno del parabrisas original.",
+    material: "Acero Inox 304 Calibre 10 (Grado Espejo)",
+    compatibilidad: ["Kenworth T800 Aerocab", "Kenworth W900", "Kenworth T680", "Mack Anthem"],
+    tiempo_instalacion: "1.5 a 2 Horas en Patio de Taller",
+    garantia: "Garantía total contra deformación y corrosión",
+    incluye: [
+      "Brazos tensores y soportes en acero inoxidable pulido",
+      "Tornillería Bristol en acero inoxidable con tuercas de seguridad",
+      "Plantilla de alineación milimétrica para instalación limpia",
+    ],
     created_at: new Date().toISOString(),
   },
   {
@@ -57,6 +80,17 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 3,
     categoria: "Escapes y Cornetas",
     imagen_url: "/images/showroom/detail_visera_cornetas.jpg",
+    descripcion:
+      "Sistema de cornetas neumáticas dobles de alta potencia sonora estilo tren americano Hadley. Cuerpo fabricado en latón fundido con triple baño de cromo brillante ultra resistente a la intemperie. Válvula solenoide neumática de 24V con respuesta instantánea y resonancia profunda de hasta 135 decibeles.",
+    material: "Latón Macizo con Triple Cromo Brillante",
+    compatibilidad: ["Todas las Tractomulas con Sistema Neumático de 24V / 12V"],
+    tiempo_instalacion: "2 Horas en Patio de Taller",
+    garantia: "1 Año de garantía en válvula solenoide y diafragma",
+    incluye: [
+      "Válvula solenoide electro-neumática de alta velocidad",
+      "Manguera neumática reforzada de 8mm y racores rápidos",
+      "Bases de fijación antivibratorias en acero cromado",
+    ],
     created_at: new Date().toISOString(),
   },
   {
@@ -68,6 +102,17 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 15,
     categoria: "Iluminación",
     imagen_url: "/images/showroom/mack_truck_custom.jpg",
+    descripcion:
+      "Lente de policarbonato estriado tipo sandía (Watermelon) de alta dispersión lumínica 360°. Diodos LED SMD de alta potencia y consumo ultrabajo con sellado hermético IP68 sumergible a prueba de agua a presión y barro en carretera. Bisel en acero inoxidable pulido con cableado siliconado de alta temperatura.",
+    material: "Lente Policarbonato Reforzado & Bisel Acero Inox",
+    compatibilidad: ["Universal para Cabinas, Bompers, Faldones y Tráileres"],
+    tiempo_instalacion: "1 a 3 Horas según cantidad en patio",
+    garantia: "1 Año de garantía por diodos LED",
+    incluye: [
+      "10 Luces Watermelon LED completas con bisel inox",
+      "Empaques de goma estancos impermeables",
+      "Conectores y terminales termorretráctiles",
+    ],
     created_at: new Date().toISOString(),
   },
   {
@@ -79,6 +124,16 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 4,
     categoria: "Lujos",
     imagen_url: "/images/showroom/detail_rines_spikes.jpg",
+    descripcion:
+      "Rin forjado en aleación de aluminio aeroespacial monobloque Alcoa de 22.5 x 8.25 pulgadas. Tratamiento artesanal de pulido espejo en torno diamantado Mellos Truck. Reduce el peso no suspendido hasta en 25 kg por rueda respecto al acero, mejorando el consumo de combustible y la refrigeración del sistema de frenos.",
+    material: "Aluminio Forjado Aeroespacial Pulido Espejo",
+    compatibilidad: ["Kenworth, Freightliner, Mack, International (Manzana 10 Huevos)"],
+    tiempo_instalacion: "1 Hora en Patio (Montaje y Balanceo)",
+    garantia: "5 Años de garantía estructural Alcoa",
+    incluye: [
+      "Válvula de aire en níquel cromado de alta presión",
+      "Tratamiento protector sellador de brillo hidrofóbico",
+    ],
     created_at: new Date().toISOString(),
   },
   {
@@ -90,6 +145,16 @@ export const INITIAL_PRODUCTS = [
     min_stock_alert: 20,
     categoria: "Lujos",
     imagen_url: "/images/showroom/detail_rines_spikes.jpg",
+    descripcion:
+      "Juego completo de 20 copas cubre tuercas estilo Spike tipo bala puntiaguda de 33mm. Fabricadas en ABS automotriz de alta resistencia al impacto térmico y químico con acabado cromo espejo electrodepositado que no se descascara con el lavado a presión.",
+    material: "Compuesto Automotriz con Cromo Electrodepositado",
+    compatibilidad: ["Tuercas de 33mm estándar para rines de tractomula 22.5\""],
+    tiempo_instalacion: "15 Minutos (Montaje a Presión o Rosca)",
+    garantia: "Garantía contra decoloración y desprendimiento",
+    incluye: [
+      "20 Copas Spikes de 33mm estilo punta de bala",
+      "Herramienta extractora de seguridad para mantenimiento",
+    ],
     created_at: new Date().toISOString(),
   },
 ];
