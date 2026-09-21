@@ -113,12 +113,14 @@ export default function TransformationShowcase({
     { icon: "⚡", label: "Nivel Modificación", value: "Stage 3 (Full Custom)" },
   ];
 
-  const hotspots =
+  const rawHotspots =
     activeProject?.hotspots && activeProject.hotspots.length > 0
       ? activeProject.hotspots
       : beforeAfter.hotspots && beforeAfter.hotspots.length > 0
       ? beforeAfter.hotspots
       : defaultHotspots;
+
+  const hotspots = rawHotspots.filter((spot) => spot.active !== false);
 
   const specs =
     activeProject?.specs && activeProject.specs.length > 0

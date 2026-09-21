@@ -741,10 +741,49 @@ export default function LandingEditorPage() {
               {/* Formulario del Detalle Activo */}
               {hotspots[activeHotspotIndex] && (
                 <div className="p-5 rounded-2xl bg-carbon-950 border border-white/10 space-y-4">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="text-xs font-black uppercase text-amber-400">
-                      Editando Pieza #{activeHotspotIndex + 1}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-amber-400">
+                        Editando Pieza #{activeHotspotIndex + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const spots = [...hotspots];
+                          const currentVal = spots[activeHotspotIndex].active !== false;
+                          spots[activeHotspotIndex].active = !currentVal;
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
+                          });
+                          showSuccessToast(
+                            spots[activeHotspotIndex].active
+                              ? "Pieza activada (visible en la web)"
+                              : "Pieza desactivada (oculta en la web)"
+                          );
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+                          hotspots[activeHotspotIndex].active !== false
+                            ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                            : "bg-carbon-900 text-slate-400 border-white/10"
+                        }`}
+                        title="Activar u ocultar este punto interactivo en la portada"
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            hotspots[activeHotspotIndex].active !== false
+                              ? "bg-emerald-400 animate-pulse"
+                              : "bg-slate-500"
+                          }`}
+                        ></span>
+                        <span>
+                          {hotspots[activeHotspotIndex].active !== false
+                            ? "Punto Activo (Visible)"
+                            : "Punto Desactivado (Oculto)"}
+                        </span>
+                      </button>
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => handleDeleteHotspot(activeHotspotIndex)}
@@ -832,34 +871,76 @@ export default function LandingEditorPage() {
                   </div>
 
                   {/* Pinboard Opcional para Ubicación en la Mula */}
-                  <div className="pt-3 border-t border-white/10 space-y-2">
-                    <span className="text-xs font-semibold text-slate-300 block">
-                      Ubicación del Punto Interactivo en la Mula (Haz clic sobre la foto para moverlo):
-                    </span>
+                  <div className="pt-4 border-t border-white/10 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-white block">
+                          Ubicación del Punto Interactivo en la Mula
+                        </span>
+                        <p className="text-[11px] text-slate-400">
+                          Haz un clic directo sobre la parte de la foto donde va la pieza (ej: bomper, visera, rines, cornetas).
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start sm:self-auto">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">
+                          Coordenadas: ({hotspots[activeHotspotIndex]?.x || 50}%, {hotspots[activeHotspotIndex]?.y || 50}%)
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Selector de Camión de Referencia */}
+                    {projects.length > 1 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        <span className="text-[11px] text-slate-400 font-semibold whitespace-nowrap">
+                          Ver sobre camión:
+                        </span>
+                        {projects.map((proj, pIdx) => (
+                          <button
+                            key={proj.id || pIdx}
+                            type="button"
+                            onClick={() => setActiveProjectIndex(pIdx)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
+                              activeProjectIndex === pIdx
+                                ? "bg-amber-500 text-carbon-950 shadow-sm shadow-amber-500/20"
+                                : "bg-carbon-900 text-slate-300 border border-white/10 hover:text-white"
+                            }`}
+                          >
+                            {proj.name} {proj.plate ? `(${proj.plate})` : ""}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div
                       ref={pinboardRef}
                       onClick={handlePinboardClick}
-                      className="relative max-w-xl mx-auto rounded-2xl overflow-hidden cursor-crosshair border border-white/20 select-none bg-carbon-900"
+                      className="relative max-w-xl mx-auto rounded-2xl overflow-hidden cursor-crosshair border-2 border-dashed border-amber-500/30 hover:border-amber-500 transition-colors select-none bg-carbon-900 shadow-2xl group"
                     >
                       <img
                         src={currentProject?.afterImage || "/images/showroom/kenworth_after.jpg"}
                         alt="Pinboard"
                         className="w-full h-auto object-cover pointer-events-none"
                       />
+
+                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-carbon-950/80 backdrop-blur-sm border border-white/10 text-[10px] font-mono text-slate-300 pointer-events-none">
+                        Haz clic para reubicar Punto #{activeHotspotIndex + 1}
+                      </div>
+
                       {hotspots.map((spot, idx) => (
                         <div
                           key={spot.id || idx}
                           style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
                           className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-transform ${
                             activeHotspotIndex === idx
-                              ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/40 scale-125 z-20"
-                              : "bg-carbon-950 text-white border border-white/30 z-10"
+                              ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/40 scale-125 z-20 shadow-lg shadow-amber-500/50"
+                              : "bg-carbon-950/90 text-white border border-white/40 z-10 hover:scale-110"
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveHotspotIndex(idx);
                           }}
-                          title={spot.title}
+                          title={`${spot.title} (Clic para seleccionar)`}
                         >
                           {idx + 1}
                         </div>
