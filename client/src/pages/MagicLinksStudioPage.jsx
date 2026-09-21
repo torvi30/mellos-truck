@@ -341,6 +341,19 @@ export default function MagicLinksStudioPage() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  URL de Video Cinemático 4K (Opcional - MP4, YouTube o Express HTTP 206)
+                </label>
+                <input
+                  type="text"
+                  value={form.video_url || ""}
+                  onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                  placeholder="https://youtu.be/... o /videos/vuelo_dron.mp4"
+                  className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                />
+              </div>
+
               <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
                 <button
                   type="button"

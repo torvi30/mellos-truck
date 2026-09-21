@@ -30,6 +30,12 @@ export default function QuotesPage() {
   const [selectedQuoteForWorkshop, setSelectedQuoteForWorkshop] = useState(null);
   const [workshopLaborCost, setWorkshopLaborCost] = useState("2500000");
 
+  // Estados para Respuesta Profesional por WhatsApp
+  const [selectedQuoteForWhatsApp, setSelectedQuoteForWhatsApp] = useState(null);
+  const [waTemplate, setWaTemplate] = useState("presupuesto"); // "presupuesto" | "visita" | "showroom"
+  const [waCustomAmount, setWaCustomAmount] = useState("3200000");
+  const [waCustomNotes, setWaCustomNotes] = useState("");
+
   const [form, setForm] = useState({
     client_name: "",
     phone: "",
@@ -138,6 +144,39 @@ export default function QuotesPage() {
     } catch (err) {
       showErrorToast("Error actualizando estado");
     }
+  };
+
+  const getWhatsAppMessage = (quote) => {
+    if (!quote) return "";
+    const amountStr = waCustomAmount ? `$${Number(waCustomAmount).toLocaleString()} COP` : "a convenir según medidas";
+
+    if (waTemplate === "visita") {
+      return `¡Hola ${quote.client_name || "amigo"}! 🚛 Te saluda el equipo de *Mellos Truck*.\n\nRecibimos tu solicitud para tu *${quote.vehicle_type || "camión"}* (Placa: ${quote.plate || "S/P"}).\n\nTe invitamos cordialmente a nuestro patio para tomar medidas exactas del chasis y definir el diseño de tu *${quote.service}*.\n\n¿Qué día te queda fácil pasar? ¡Te esperamos! 🔥`;
+    }
+
+    if (waTemplate === "showroom") {
+      return `¡Hola ${quote.client_name || "amigo"}! 🚛 Te saluda *Mellos Truck*.\n\nPara que conozcas la calidad de nuestros acabados en acero inoxidable 304 tipo espejo y soldadura TIG, te compartimos nuestro *Showroom Cinemático 4K*:\n👉 ${window.location.origin}/#transformaciones\n\n¿Te gustaría personalizar tu *${quote.vehicle_type}* con este nivel de detalle?`;
+    }
+
+    // Plantilla 1: Presupuesto
+    return `¡Hola ${quote.client_name || "amigo"}! 🚛 Te saluda el equipo de *Mellos Truck*.\n\nAtendiendo a tu solicitud para tu *${quote.vehicle_type || "mula"}* (Placa: ${quote.plate || "S/P"}):\n🛠️ *Servicio:* ${quote.service}\n💰 *Presupuesto Estimado:* ${amountStr}\n${waCustomNotes ? `📝 *Detalles:* ${waCustomNotes}\n` : ""}💎 *Calidad:* Acero inoxidable 304 grado espejo y garantía de por vida en soldadura TIG.\n\n¿Deseas que te reservemos cupo prioritario de fabricación para esta semana?`;
+  };
+
+  const handleSendWhatsApp = async () => {
+    if (!selectedQuoteForWhatsApp) return;
+    const cleanPhone = (selectedQuoteForWhatsApp.phone || "").replace(/\D/g, "");
+    const formattedPhone = cleanPhone.startsWith("57") ? cleanPhone : `57${cleanPhone}`;
+    const text = getWhatsAppMessage(selectedQuoteForWhatsApp);
+    const url = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;
+
+    window.open(url, "_blank");
+
+    if (selectedQuoteForWhatsApp.status === "nueva") {
+      handleStatusChange(selectedQuoteForWhatsApp.id, waTemplate === "presupuesto" ? "cotizada" : "contactado");
+    }
+
+    setSelectedQuoteForWhatsApp(null);
+    showSuccessToast("¡Mensaje generado y enviado a WhatsApp!");
   };
 
   const handleConfirmWorkshop = async () => {
@@ -336,15 +375,19 @@ export default function QuotesPage() {
 
                 {/* Barra de Acciones */}
                 <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-white/5">
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedQuoteForWhatsApp(q);
+                      setWaTemplate("presupuesto");
+                      setWaCustomAmount("3200000");
+                      setWaCustomNotes(q.details || "");
+                    }}
                     className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-carbon-950 transition-all flex items-center gap-1.5"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
-                  </a>
+                    <span>Responder WhatsApp Pro</span>
+                  </button>
 
                   {q.status !== "convertida" && (
                     <button
@@ -537,6 +580,139 @@ export default function QuotesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Respuesta Profesional por WhatsApp */}
+      {selectedQuoteForWhatsApp && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedQuoteForWhatsApp(null)}
+        >
+          <div
+            className="glass-card max-w-lg w-full rounded-2xl p-6 space-y-4 border border-emerald-500/30 bg-carbon-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <MessageCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">Respuesta Profesional por WhatsApp</h3>
+                  <p className="text-xs text-slate-400">
+                    Para: <strong className="text-white">{selectedQuoteForWhatsApp.client_name}</strong> ({selectedQuoteForWhatsApp.phone})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedQuoteForWhatsApp(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Selector de Plantilla */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">Seleccionar Enfoque de Mensaje</label>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWaTemplate("presupuesto")}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    waTemplate === "presupuesto"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  💰 Presupuesto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWaTemplate("visita")}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    waTemplate === "visita"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  📍 Cita en Patio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWaTemplate("showroom")}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    waTemplate === "showroom"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  🎬 Showroom 4K
+                </button>
+              </div>
+            </div>
+
+            {/* Campos condicionales si es presupuesto */}
+            {waTemplate === "presupuesto" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Presupuesto Estimado ($COP)
+                  </label>
+                  <input
+                    type="number"
+                    value={waCustomAmount}
+                    onChange={(e) => setWaCustomAmount(e.target.value)}
+                    placeholder="3200000"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Nota o Accesorio Incluido
+                  </label>
+                  <input
+                    type="text"
+                    value={waCustomNotes}
+                    onChange={(e) => setWaCustomNotes(e.target.value)}
+                    placeholder="Incluye luces LED y soportes reforzados"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Vista Previa del Mensaje en Burbuja de WhatsApp */}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-400">
+                Vista Previa del Mensaje que Recibirá el Cliente:
+              </label>
+              <div className="p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-100 whitespace-pre-line leading-relaxed font-sans shadow-inner">
+                {getWhatsAppMessage(selectedQuoteForWhatsApp)}
+              </div>
+            </div>
+
+            {/* Acciones */}
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setSelectedQuoteForWhatsApp(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-carbon-800 text-slate-300 hover:bg-carbon-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSendWhatsApp}
+                className="px-5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-emerald-600 text-carbon-950 shadow-lg shadow-emerald-500/30 hover:brightness-110 flex items-center gap-1.5 transition-all"
+              >
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>Abrir en WhatsApp y Enviar</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -4,7 +4,7 @@ import ImageUploader from "../components/ImageUploader";
 import BeforeAfterSlider from "../components/BeforeAfterSlider";
 import InvoiceModal from "../components/InvoiceModal";
 import { useAuth } from "../contexts/AuthContext.jsx";
-import { workOrdersService, productsService } from "../services/firebaseService.js";
+import { workOrdersService, productsService, showroomService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast, showConfirmAlert } from "../utils/alerts";
 import {
   Wrench,
@@ -15,6 +15,7 @@ import {
   Archive,
   RotateCcw,
   Sparkles,
+  MessageCircle,
   DollarSign,
   Package,
   Calendar,
@@ -28,6 +29,8 @@ import {
   ChevronLeft,
   Filter,
   Eye,
+  Copy,
+  Send,
 } from "lucide-react";
 
 const STAGES = [
@@ -83,6 +86,13 @@ export default function WorkshopPage() {
     productId: "",
     cantidad: 1,
   });
+
+  // Notificación Profesional por WhatsApp
+  const [whatsappModalOrder, setWhatsappModalOrder] = useState(null);
+  const [whatsappTemplate, setWhatsappTemplate] = useState("fase"); // "fase" | "liquidacion" | "showroom" | "custom"
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [whatsappCustomNotes, setWhatsappCustomNotes] = useState("");
+  const [promotingToShowroom, setPromotingToShowroom] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -156,6 +166,164 @@ export default function WorkshopPage() {
     setEditNotes(order.descripcion || "");
     setEditBeforeUrl(order.before_url || "");
     setEditAfterUrl(order.after_url || "");
+  };
+
+  const handleOpenWhatsApp = (order) => {
+    setWhatsappModalOrder(order);
+    setWhatsappPhone(order.telefono || "");
+    setWhatsappCustomNotes("");
+    if (order.estado === "Terminado" || order.estado === "Entregado") {
+      setWhatsappTemplate(order.slug ? "showroom" : "fase");
+    } else {
+      setWhatsappTemplate("fase");
+    }
+  };
+
+  const getWorkshopWhatsAppMessage = (order) => {
+    if (!order) return "";
+    const cliente = order.cliente || "Apreciado Cliente";
+    const placa = (order.placa || "MULA").toUpperCase();
+    const marca = order.marca || "Tractomula";
+    const linea = order.linea || "";
+    const estado = order.estado || "Taller";
+    const slug = order.slug;
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://mellostruck.com";
+    const showroomUrl = slug ? `${origin}/galeria/${slug}` : "";
+
+    const totalRepuestos = (order.items || []).reduce((sum, it) => sum + (parseFloat(it.subtotal) || 0), 0);
+    const totalLabor = parseFloat(order.costo_mano_obra) || 0;
+    const grandTotal = totalLabor + totalRepuestos;
+
+    if (whatsappTemplate === "fase") {
+      let stageText = "";
+      if (estado === "Ingreso") {
+        stageText = `Tu mula ${marca} ${linea} (Placa *${placa}*) ya ingresó exitosamente al patio de *Mellos Truck*.\nIniciamos inspección técnica, diagnóstico y desmontaje inicial.`;
+      } else if (estado === "Taller") {
+        stageText = `Actualización de patio para tu mula ${marca} (Placa *${placa}*).\nEstamos en pleno proceso de pailería pesada, corte, soldadura TIG y ensamble de accesorios en acero inoxidable.`;
+      } else if (estado === "Pintura") {
+        stageText = `Excelente noticia sobre tu máquina (Placa *${placa}*).\nTu cabina y accesorios ya están en cabina para aplicación de pintura poliuretano automotriz y pulido brillo espejo.`;
+      } else if (estado === "Terminado") {
+        stageText = `🔥 ¡Tu tractomula (Placa *${placa}*) está *TERMINADA* y en control de calidad final!\nQuedó una auténtica obra de arte sobre ruedas. Ya puedes coordinar fecha y hora para el retiro en patio.`;
+      } else if (estado === "Entregado") {
+        stageText = `🚛💨 ¡Tu mula (Placa *${placa}*) ha sido despachada y entregada con éxito!\nGracias por confiar en *Mellos Truck* para tus proyectos de personalización artesanal. ¡Que ruede firme y seguro por todo el país!`;
+      } else {
+        stageText = `Actualización de tu máquina ${marca} (Placa *${placa}*) en fase *[${estado}]*.`;
+      }
+
+      return (
+        `¡Hola ${cliente}! 🚛 Saludos de parte de *Mellos Truck - Personalización y Lujos Artesanales*.\n\n` +
+        `${stageText}\n\n` +
+        (whatsappCustomNotes ? `📝 *Nota del supervisor:* ${whatsappCustomNotes}\n\n` : "") +
+        (showroomUrl ? `📸 *Pillate la ficha interactiva 4K aquí:*\n👉 ${showroomUrl}\n\n` : "") +
+        `¡Seguimos comprometidos con la excelencia en cada milímetro!`
+      );
+    }
+
+    if (whatsappTemplate === "liquidacion") {
+      return (
+        `¡Hola ${cliente}! 📋 Te compartimos el reporte financiero y liquidación de taller para tu mula ${marca} (Placa *${placa}*):\n\n` +
+        `• Mano de obra artesanal: $${totalLabor.toLocaleString()} COP\n` +
+        `• Repuestos & lujos de container (${order.items?.length || 0} ítems): $${totalRepuestos.toLocaleString()} COP\n` +
+        `💰 *TOTAL CONSOLIDADO: $${grandTotal.toLocaleString()} COP*\n\n` +
+        (whatsappCustomNotes ? `📝 *Detalle adicional:* ${whatsappCustomNotes}\n\n` : "") +
+        `Puedes solicitar el soporte de factura detallado o coordinar la entrega con nosotros.\n¡Muchas gracias por tu confianza!`
+      );
+    }
+
+    if (whatsappTemplate === "showroom") {
+      return (
+        `¡Pillate cómo quedó tu nave en Mellos Truck! 🔥🚛✨\n\n` +
+        `*${marca} ${linea}* | Placa: *${placa}*\n` +
+        `Propietario: *${cliente}*\n\n` +
+        `Acabamos de generar tu ficha interactiva 4K con slider de transformación antes/después y planos de detalle:\n` +
+        `👉 ${showroomUrl || `${origin}/galeria`}\n\n` +
+        (whatsappCustomNotes ? `📝 *Nota:* ${whatsappCustomNotes}\n\n` : "") +
+        `¡Presúmela con la familia y los colegas en ruta! Orgullosamente modificada por *Mellos Truck*.`
+      );
+    }
+
+    // Custom
+    return (
+      `¡Hola ${cliente}! 🚛 Te escribimos del taller *Mellos Truck* respecto a tu mula (Placa *${placa}*):\n\n` +
+      `${whatsappCustomNotes || "Te contactamos para coordinar avances de taller y detalles de tu proyecto."}\n\n` +
+      (showroomUrl ? `👉 Ficha Técnica 4K: ${showroomUrl}\n\n` : "") +
+      `Quedamos atentos a cualquier inquietud.`
+    );
+  };
+
+  const handleSendWorkshopWhatsApp = () => {
+    if (!whatsappModalOrder) return;
+    const msg = getWorkshopWhatsAppMessage(whatsappModalOrder);
+    let phoneClean = (whatsappPhone || whatsappModalOrder.telefono || "").replace(/[^0-9]/g, "");
+    if (phoneClean && !phoneClean.startsWith("57") && phoneClean.length === 10) {
+      phoneClean = "57" + phoneClean;
+    }
+
+    const waUrl = phoneClean
+      ? `https://api.whatsapp.com/send?phone=${phoneClean}&text=${encodeURIComponent(msg)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+
+    window.open(waUrl, "_blank");
+    showSuccessToast("Abriendo WhatsApp para notificar al cliente...");
+    setWhatsappModalOrder(null);
+  };
+
+  const handlePromoteToShowroom = async (order) => {
+    if (!order) return;
+    setPromotingToShowroom(true);
+    try {
+      const confirmed = await showConfirmAlert(
+        "¿Promover Mula a Showroom 4K?",
+        `Se creará una ficha pública interactiva con enlace mágico para la tractomula ${order.placa}. Estará disponible para compartir por WhatsApp y en la galería pública.`
+      );
+      if (!confirmed) {
+        setPromotingToShowroom(false);
+        return;
+      }
+
+      const showroomPayload = {
+        brand: order.marca || "Kenworth",
+        line: order.linea || "T800",
+        plate: (order.placa || "").toUpperCase().trim(),
+        color: order.color || "Personalizado",
+        clientName: order.cliente || "Cliente Mellos Truck",
+        phone: order.telefono || "",
+        before_url: editBeforeUrl || order.before_url || "/images/showroom/kenworth_before.jpg",
+        after_url: editAfterUrl || order.after_url || "/images/showroom/kenworth_after.jpg",
+        description:
+          editNotes ||
+          order.descripcion ||
+          `Transformación artesanal de pailería, lujos en acero inoxidable y pintura poliuretano realizada en patio Mellos Truck.`,
+        model: order.linea || "2024",
+        status: "completado",
+      };
+
+      const res = await showroomService.create(showroomPayload);
+      if (res.success && res.project) {
+        // Enlazar slug a la orden de trabajo
+        await workOrdersService.update(order.id, {
+          slug: res.project.slug,
+          showroom_id: res.project.id,
+        });
+
+        showSuccessToast(`¡Mula publicada en Showroom 4K con enlace: /galeria/${res.project.slug}!`);
+        if (activeTruckDetail && activeTruckDetail.id === order.id) {
+          setActiveTruckDetail((prev) => ({
+            ...prev,
+            slug: res.project.slug,
+            showroom_id: res.project.id,
+          }));
+        }
+        await loadData();
+      } else {
+        showErrorToast("No se pudo crear la ficha en showroom");
+      }
+    } catch (err) {
+      console.error("Error promoviendo a showroom:", err);
+      showErrorToast("Error promoviendo al Showroom");
+    } finally {
+      setPromotingToShowroom(false);
+    }
   };
 
   const handleSaveDetailUpdates = async () => {
@@ -473,6 +641,13 @@ export default function WorkshopPage() {
 
                             <div className="flex items-center gap-1">
                               <button
+                                onClick={() => handleOpenWhatsApp(order)}
+                                className="p-1 rounded bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-carbon-950 transition-colors"
+                                title="Notificar Avance por WhatsApp"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </button>
+                              <button
                                 onClick={() => setInvoiceOrderData(order)}
                                 className="p-1 rounded bg-carbon-800 text-slate-400 hover:text-amber-400"
                                 title="Generar Liquidación / Factura"
@@ -483,8 +658,8 @@ export default function WorkshopPage() {
                                 onClick={() => handleOpenDetail(order)}
                                 className="px-2 py-1 rounded bg-carbon-800 text-slate-200 hover:bg-carbon-700 text-[10px] font-bold flex items-center gap-1"
                               >
-                                <Eye className="w-3 h-3 text-amber-400" />
-                                <span>Ficha 360°</span>
+                                <span>Detalle 360°</span>
+                                <ChevronRight className="w-3 h-3" />
                               </button>
                             </div>
                           </div>
@@ -942,7 +1117,38 @@ export default function WorkshopPage() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenWhatsApp(activeTruckDetail)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-carbon-950 flex items-center gap-1.5 transition-all shadow-md shadow-emerald-500/10"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Notificar WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handlePromoteToShowroom(activeTruckDetail)}
+                  disabled={promotingToShowroom}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 hover:brightness-110 flex items-center gap-1.5 transition-all shadow-md shadow-amber-500/20 disabled:opacity-50"
+                  title="Crear o actualizar publicación en Showroom 4K"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{activeTruckDetail.slug ? "Actualizar Showroom 4K" : "Publicar en Showroom 4K"}</span>
+                </button>
+
+                {activeTruckDetail.slug && (
+                  <Link
+                    to={`/galeria/${activeTruckDetail.slug}`}
+                    target="_blank"
+                    className="p-2 rounded-xl text-xs font-bold bg-carbon-800 text-cyan-400 hover:text-white border border-cyan-500/30 flex items-center gap-1"
+                    title="Abrir Showroom Público"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+
                 <button
                   onClick={() => setActiveTruckDetail(null)}
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-carbon-800 text-slate-300 hover:bg-carbon-700"
@@ -956,6 +1162,174 @@ export default function WorkshopPage() {
                   Guardar Cambios
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Notificación Profesional de Taller por WhatsApp */}
+      {whatsappModalOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setWhatsappModalOrder(null)}
+        >
+          <div
+            className="glass-card max-w-xl w-full rounded-2xl p-6 space-y-4 border border-emerald-500/30 bg-carbon-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  <MessageCircle className="w-5 h-5 fill-current" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">Notificar Avance de Taller por WhatsApp</h3>
+                  <p className="text-xs text-slate-400">
+                    Mula: <strong className="text-amber-400 font-mono">{whatsappModalOrder.placa}</strong> • {whatsappModalOrder.marca} {whatsappModalOrder.linea}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappModalOrder(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Ficha rápida del cliente y teléfono */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-carbon-950/80 border border-white/5 text-xs">
+              <div>
+                <span className="text-slate-400 block text-[11px]">Cliente Destinatario</span>
+                <strong className="text-white text-sm">{whatsappModalOrder.cliente || "Particular"}</strong>
+                <span className="block text-[11px] text-amber-400 font-mono mt-0.5">
+                  Fase: [{whatsappModalOrder.estado || "Taller"}]
+                </span>
+              </div>
+              <div>
+                <label className="text-slate-400 block text-[11px] mb-1">Teléfono WhatsApp (+57)</label>
+                <input
+                  type="text"
+                  value={whatsappPhone}
+                  onChange={(e) => setWhatsappPhone(e.target.value)}
+                  placeholder="300 123 4567"
+                  className="w-full px-3 py-1.5 rounded-lg bg-carbon-900 border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-emerald-500/50"
+                />
+              </div>
+            </div>
+
+            {/* Selector de Plantilla */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">Tipo de Notificación</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWhatsappTemplate("fase")}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    whatsappTemplate === "fase"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  🚀 Fase Actual
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWhatsappTemplate("liquidacion")}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    whatsappTemplate === "liquidacion"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  📋 Liquidación
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWhatsappTemplate("showroom")}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    whatsappTemplate === "showroom"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  ✨ Enlace Mágico
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWhatsappTemplate("custom")}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    whatsappTemplate === "custom"
+                      ? "bg-emerald-500 text-carbon-950 border-emerald-400 shadow-md shadow-emerald-500/20"
+                      : "bg-carbon-950 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  💬 Personalizado
+                </button>
+              </div>
+            </div>
+
+            {/* Campo de nota o texto complementario */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                {whatsappTemplate === "custom" ? "Mensaje para el Cliente:" : "Nota Opcional del Taller:"}
+              </label>
+              <textarea
+                rows="2"
+                value={whatsappCustomNotes}
+                onChange={(e) => setWhatsappCustomNotes(e.target.value)}
+                placeholder={
+                  whatsappTemplate === "custom"
+                    ? "Escribe el mensaje libre que deseas enviar al cliente..."
+                    : "Ej: Ya iniciamos corte láser de soportes y calibración..."
+                }
+                className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+              />
+            </div>
+
+            {/* Vista Previa del Mensaje en Burbuja de WhatsApp */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-slate-400">
+                  Vista Previa del Mensaje (WhatsApp Oficial):
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt = getWorkshopWhatsAppMessage(whatsappModalOrder);
+                    navigator.clipboard.writeText(txt);
+                    showSuccessToast("Mensaje copiado al portapapeles");
+                  }}
+                  className="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-semibold"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copiar texto</span>
+                </button>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#0b141a] border border-emerald-500/30 text-xs text-emerald-100 whitespace-pre-line leading-relaxed font-sans shadow-inner max-h-48 overflow-y-auto custom-scrollbar">
+                {getWorkshopWhatsAppMessage(whatsappModalOrder)}
+              </div>
+            </div>
+
+            {/* Acciones */}
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setWhatsappModalOrder(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-carbon-800 text-slate-300 hover:bg-carbon-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSendWorkshopWhatsApp}
+                className="px-5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-emerald-600 text-carbon-950 shadow-lg shadow-emerald-500/30 hover:brightness-110 flex items-center gap-1.5 transition-all"
+              >
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>Abrir en WhatsApp y Notificar</span>
+              </button>
             </div>
           </div>
         </div>

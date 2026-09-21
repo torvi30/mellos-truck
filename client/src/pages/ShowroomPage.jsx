@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import BeforeAfterSlider from "../components/BeforeAfterSlider";
+import CinematicVideoPlayer from "../components/CinematicVideoPlayer";
 import QuickQuoteModal from "../components/QuickQuoteModal";
 import { showroomService } from "../services/firebaseService.js";
 import {
@@ -157,6 +158,16 @@ export default function ShowroomPage() {
             />
           </div>
         </div>
+
+        {/* 3.1 Video Cinemático 4K (Vuelo de Dron & Pruebas) */}
+        {showcase?.cinematicVideo?.url && (
+          <CinematicVideoPlayer
+            videoUrl={showcase.cinematicVideo.url}
+            thumbnailUrl={showcase.cinematicVideo.thumbnail_url || showcase?.beforeAfter?.[0]?.after_url}
+            title={showcase.cinematicVideo.title || `Vuelo Aéreo Dron 4K: ${workOrder?.brand || 'Camión'} ${workOrder?.line || ''}`}
+            subtitle="Tomas aéreas y prueba de luces / cornetas grabadas en nuestro patio"
+          />
+        )}
 
         {/* 4. Especificaciones del Trabajo de Taller */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
