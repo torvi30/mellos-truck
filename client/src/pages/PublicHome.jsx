@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import TransformationShowcase from "../components/TransformationShowcase";
 import QuickQuoteModal from "../components/QuickQuoteModal";
 import ProductDetailModal from "../components/ProductDetailModal";
+import TruckTrackerModal from "../components/TruckTrackerModal";
 import { settingsService, productsService, quotesService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast } from "../utils/alerts";
 import {
@@ -41,6 +42,10 @@ export default function PublicHome() {
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [quoteInitialService, setQuoteInitialService] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Rastreo público de mulas en patio
+  const [isTrackerOpen, setIsTrackerOpen] = useState(false);
+  const [trackerInitialPlate, setTrackerInitialPlate] = useState("");
 
   // Carrito de cotización rápida de repuestos Container 4K
   const [quoteCart, setQuoteCart] = useState([]);
@@ -295,15 +300,27 @@ export default function PublicHome() {
           {/* Botón Cotizar & Menú Móvil */}
           <div className="flex items-center gap-2">
             <button
+              onClick={() => {
+                setTrackerInitialPlate("");
+                setIsTrackerOpen(true);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-carbon-900 border border-white/10 hover:border-amber-500/40 text-slate-200 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Consultar estado de tu mula en patio por placa"
+            >
+              <Truck className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Rastrear Mula</span>
+            </button>
+
+            <button
               onClick={() => handleOpenQuote()}
-              className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <span>⚡ Cotizar Cupo</span>
             </button>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-xl bg-carbon-900 text-slate-300 hover:text-white border border-white/10"
+              className="md:hidden p-2 rounded-xl bg-carbon-900 text-slate-300 hover:text-white border border-white/10 cursor-pointer"
               aria-label="Abrir menú de navegación"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -314,6 +331,16 @@ export default function PublicHome() {
         {/* Drawer Móvil */}
         {mobileMenuOpen && (
           <div className="md:hidden pt-4 pb-2 space-y-2 border-t border-white/10 mt-3 animate-fade-in">
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setIsTrackerOpen(true);
+              }}
+              className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 flex items-center gap-2"
+            >
+              <Truck className="w-4 h-4" />
+              <span>🔍 Rastrear Estado de Mi Mula en Patio</span>
+            </button>
             <a
               href="#transformacion"
               onClick={() => setMobileMenuOpen(false)}
@@ -393,6 +420,38 @@ export default function PublicHome() {
                   <span>🎬 Explorar Showroom 4K</span>
                   <ExternalLink className="w-4 h-4 text-amber-400" />
                 </Link>
+              </div>
+
+              {/* Widget de Rastreo Rápido en Patio para Transportadores */}
+              <div className="pt-2">
+                <div className="flex flex-col sm:flex-row items-center gap-2.5 p-2 rounded-2xl bg-carbon-900/95 border border-white/15 shadow-xl max-w-lg mx-auto lg:mx-0">
+                  <div className="flex items-center gap-2 pl-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span className="text-xs font-bold text-slate-200 whitespace-nowrap">
+                      ¿Tu mula está en patio?
+                    </span>
+                  </div>
+                  <div className="flex w-full sm:w-auto flex-1 gap-1.5">
+                    <input
+                      type="text"
+                      placeholder="PLACA (WTL-892)"
+                      value={trackerInitialPlate}
+                      onChange={(e) => setTrackerInitialPlate(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          setIsTrackerOpen(true);
+                        }
+                      }}
+                      className="w-full sm:w-32 px-3 py-1.5 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white font-mono font-black uppercase text-center focus:outline-none focus:border-amber-500/60"
+                    />
+                    <button
+                      onClick={() => setIsTrackerOpen(true)}
+                      className="px-4 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-amber-600 text-carbon-950 hover:brightness-110 whitespace-nowrap cursor-pointer shadow-md shadow-amber-500/20"
+                    >
+                      Rastrear
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Tira de Métricas de Confianza */}
@@ -893,6 +952,13 @@ export default function PublicHome() {
           onSelectProduct={(p) => setSelectedProduct(p)}
         />
       )}
+
+      {/* Modal de Rastreo en Vivo de Mula en Patio para Transportadores */}
+      <TruckTrackerModal
+        isOpen={isTrackerOpen}
+        onClose={() => setIsTrackerOpen(false)}
+        initialPlate={trackerInitialPlate}
+      />
 
       {/* 8. Barra Flotante de Cotización Multirrepuesto (Dock Container 4K) */}
       {quoteCart.length > 0 && (

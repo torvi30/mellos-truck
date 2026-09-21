@@ -15,6 +15,8 @@ import {
   Clock,
   ArrowLeft,
   ChevronRight,
+  Printer,
+  Download,
 } from "lucide-react";
 
 export default function ShowroomPage() {
@@ -45,6 +47,10 @@ export default function ShowroomPage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
+  const handlePrintCertificate = () => {
+    window.print();
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-carbon-950 flex flex-col items-center justify-center p-4">
@@ -61,7 +67,7 @@ export default function ShowroomPage() {
   return (
     <div className="min-h-screen bg-carbon-950 text-slate-100 selection:bg-amber-500 selection:text-carbon-950">
       {/* 1. Header Fijo / Barra Superior Glassmorphic */}
-      <header className="sticky top-0 z-50 bg-carbon-950/85 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-carbon-950/85 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-3">
           <Link
             to="/"
@@ -83,8 +89,17 @@ export default function ShowroomPage() {
 
         <div className="flex items-center gap-2">
           <button
+            onClick={handlePrintCertificate}
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-carbon-900 border border-white/10 text-slate-200 hover:text-white hover:bg-carbon-850 flex items-center gap-1.5 cursor-pointer"
+            title="Imprimir Certificado de Entrega 4K"
+          >
+            <Printer className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Certificado 4K</span>
+          </button>
+
+          <button
             onClick={handleCopy}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
               copied
                 ? "bg-emerald-500 text-carbon-950 border-emerald-400"
                 : "bg-carbon-900 text-slate-200 border-white/10 hover:bg-carbon-850"

@@ -240,39 +240,34 @@ _¡Gracias por confiar la personalización de tu máquina en Mellos Truck!_`;
                 <div className="text-xs font-bold text-slate-800">{numeroALetrasCOP(totalCost)}</div>
               </div>
 
-              {/* Sello de Garantía TIG & QR Code al Showroom */}
+              {/* Sello de Garantía TIG & QR Code al Showroom / Ficha Técnica */}
               <div className="p-3 rounded-xl border border-amber-600/30 bg-amber-50/60 flex items-center gap-3">
-                {order.slug ? (
-                  <div className="flex-shrink-0 text-center">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=2&data=${encodeURIComponent(
-                        `${window.location.origin}/galeria/${order.slug}`
-                      )}`}
-                      alt="Código QR Showroom 4K"
-                      className="w-16 h-16 rounded border border-slate-300 mx-auto"
-                    />
-                    <span className="text-[8px] font-mono font-bold text-slate-600 block mt-0.5">
-                      ESCANEAR 4K
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex-shrink-0 p-2 rounded-lg bg-amber-500/20 text-amber-700">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                )}
+                <div className="flex-shrink-0 text-center">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&margin=2&data=${encodeURIComponent(
+                      order.slug
+                        ? `${window.location.origin}/galeria/${order.slug}`
+                        : `${window.location.origin}/?placa=${order.placa || ""}`
+                    )}`}
+                    alt="Código QR de Verificación Mellos Truck"
+                    className="w-16 h-16 rounded border border-slate-300 mx-auto bg-white p-0.5"
+                  />
+                  <span className="text-[7.5px] font-mono font-bold text-slate-700 block mt-0.5 tracking-wider">
+                    ESCANEAR EXPEDIENTE
+                  </span>
+                </div>
 
                 <div className="space-y-0.5 text-xs">
-                  <div className="font-black text-slate-900 text-[11px] uppercase tracking-wide">
-                    🛡️ Garantía de Taller Mellos Truck
+                  <div className="font-black text-slate-900 text-[11px] uppercase tracking-wide flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Garantía de Taller Mellos Truck</span>
                   </div>
                   <p className="text-[10px] text-slate-600 leading-tight">
-                    Soldadura TIG de alta penetración y accesorios en acero inoxidable 304 con garantía estructural y pulido brillo espejo.
+                    Soldadura TIG de alta penetración y piezas en acero inoxidable 304 grado espejo con respaldo oficial contra fisuras o corrosión.
                   </p>
-                  {order.slug && (
-                    <span className="text-[9px] text-amber-800 font-mono block">
-                      Ficha 4K en: mellostruck.com/galeria/{order.slug}
-                    </span>
-                  )}
+                  <span className="text-[9px] text-amber-900 font-mono font-semibold block">
+                    {order.slug ? `Ver Showroom: /galeria/${order.slug}` : `Placa Oficial: ${order.placa}`}
+                  </span>
                 </div>
               </div>
             </div>
