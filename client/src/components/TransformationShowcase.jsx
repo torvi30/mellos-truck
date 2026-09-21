@@ -298,50 +298,65 @@ export default function TransformationShowcase({
                     {idx + 1}
                   </button>
 
-                  {/* Popover del Punto */}
-                  {selectedHotspot?.id === spot.id && (
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 p-3 rounded-2xl bg-carbon-900/95 backdrop-blur-md border border-white/20 shadow-2xl z-30 space-y-2 text-left animate-fade-in">
-                      <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                        <span className="text-[10px] font-black uppercase text-amber-400">
-                          {spot.tag}
-                        </span>
+                  {/* Popover del Punto con Posicionamiento Dinámico Anti-Corte */}
+                  {selectedHotspot?.id === spot.id && (() => {
+                    const isNearTop = Number(spot.y) < 45;
+                    const isNearLeft = Number(spot.x) < 25;
+                    const isNearRight = Number(spot.x) > 75;
+
+                    let posClasses = isNearTop ? "top-full mt-3" : "bottom-full mb-3";
+                    if (isNearLeft) {
+                      posClasses += " left-0 translate-x-0";
+                    } else if (isNearRight) {
+                      posClasses += " right-0 left-auto translate-x-0";
+                    } else {
+                      posClasses += " left-1/2 -translate-x-1/2";
+                    }
+
+                    return (
+                      <div className={`absolute ${posClasses} w-60 sm:w-64 p-3 rounded-2xl bg-carbon-900/95 backdrop-blur-md border border-white/20 shadow-2xl z-30 space-y-2 text-left animate-fade-in`}>
+                        <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                          <span className="text-[10px] font-black uppercase text-amber-400">
+                            {spot.tag}
+                          </span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedHotspot(null);
+                            }}
+                            className="text-slate-400 hover:text-white"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {spot.image && (
+                          <div className="h-24 sm:h-28 rounded-lg overflow-hidden bg-carbon-950">
+                            <img
+                              src={spot.image}
+                              alt={spot.title}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div>
+                          <h4 className="font-bold text-xs text-white leading-snug">{spot.title}</h4>
+                          <p className="text-[11px] text-slate-400 mt-1">{spot.subtitle}</p>
+                        </div>
+
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedHotspot(null);
+                          onClick={() => {
+                            if (onOpenQuote) onOpenQuote(spot.title, activeProject.name);
                           }}
-                          className="text-slate-400 hover:text-white"
+                          className="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <span>Cotizar esta pieza</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
-
-                      {spot.image && (
-                        <div className="h-28 rounded-lg overflow-hidden bg-carbon-950">
-                          <img
-                            src={spot.image}
-                            alt={spot.title}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      )}
-
-                      <div>
-                        <h4 className="font-bold text-xs text-white leading-snug">{spot.title}</h4>
-                        <p className="text-[11px] text-slate-400 mt-1">{spot.subtitle}</p>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          if (onOpenQuote) onOpenQuote(spot.title, activeProject.name);
-                        }}
-                        className="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 flex items-center justify-center gap-1"
-                      >
-                        <span>Cotizar esta pieza</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               ))}
           </div>

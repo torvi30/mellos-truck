@@ -197,8 +197,8 @@ _¡Gracias por confiar la personalización de tu máquina en Mellos Truck!_`;
           </div>
 
           {/* Tabla de Conceptos */}
-          <div className="space-y-2">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="space-y-2 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse min-w-[380px]">
               <thead>
                 <tr className="border-b-2 border-slate-900 text-slate-700 uppercase font-black tracking-wider text-[10px]">
                   <th className="py-2.5">Ítem / Concepto</th>
@@ -294,7 +294,7 @@ _¡Gracias por confiar la personalización de tu máquina en Mellos Truck!_`;
           </div>
 
           {/* Firmas Formales para Impresión */}
-          <div className="pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs text-slate-600">
+          <div className="pt-8 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-6 sm:gap-8 text-xs text-slate-600">
             <div className="space-y-1 text-center">
               <div className="border-b border-slate-400 pb-8"></div>
               <span className="font-black text-slate-900 block text-[11px] mt-1">

@@ -553,7 +553,7 @@ export default function WorkshopPage() {
             return (
               <div
                 key={st.id}
-                className="glass-card rounded-2xl p-3 flex flex-col space-y-3 min-h-[450px]"
+                className="glass-card rounded-2xl p-3 flex flex-col space-y-3 min-h-[160px] md:min-h-[450px]"
               >
                 {/* Header de Columna */}
                 <div className="p-2 border-b border-white/5 flex items-center justify-between">
