@@ -27,6 +27,8 @@ import {
   Image as ImageIcon,
   Check,
   HelpCircle,
+  Star,
+  Quote,
 } from "lucide-react";
 
 export default function LandingEditorPage() {
@@ -37,6 +39,7 @@ export default function LandingEditorPage() {
   const [config, setConfig] = useState(null);
   const [activeProjectIndex, setActiveProjectIndex] = useState(0);
   const [activeHotspotIndex, setActiveHotspotIndex] = useState(0);
+  const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
   const pinboardRef = useRef(null);
 
   const fetchConfig = async () => {
@@ -272,6 +275,40 @@ export default function LandingEditorPage() {
     showSuccessToast("Detalle eliminado.");
   };
 
+  const handleAddTestimonial = () => {
+    const currentTestimonials = config?.testimonials || [];
+    const newT = {
+      id: `test_${Date.now()}`,
+      name: "Nuevo Transportador",
+      role: "Propietario Transportador",
+      route: "Ruta Nacional",
+      truck: "Kenworth T800",
+      plate: "AAA-000",
+      rating: 5,
+      comment: "Excelente trabajo en acero inoxidable y cumplimiento en patio.",
+      avatar: "/images/showroom/kenworth_after.jpg",
+      verified: true,
+      active: true,
+    };
+    const updated = [...currentTestimonials, newT];
+    setConfig({ ...config, testimonials: updated });
+    setActiveTestimonialIndex(updated.length - 1);
+    showSuccessToast("Nuevo testimonio creado. Puedes editar sus datos.");
+  };
+
+  const handleDeleteTestimonial = async (indexToDelete) => {
+    const confirmed = await showConfirmAlert(
+      "¿Eliminar este testimonio?",
+      "Esta opinión dejará de aparecer en la portada pública."
+    );
+    if (!confirmed) return;
+    const currentTestimonials = config?.testimonials || [];
+    const updated = currentTestimonials.filter((_, i) => i !== indexToDelete);
+    setConfig({ ...config, testimonials: updated });
+    setActiveTestimonialIndex(Math.max(0, indexToDelete - 1));
+    showSuccessToast("Testimonio eliminado.");
+  };
+
   const handleSave = async () => {
     if (!config) return;
     setSaving(true);
@@ -298,6 +335,7 @@ export default function LandingEditorPage() {
   const tabs = [
     { id: "slider", label: "Antes vs Después (Showroom)", icon: SplitSquareVertical },
     { id: "hero", label: "Portada (Hero)", icon: Sparkles },
+    { id: "testimonials", label: "Testimonios en Ruta", icon: Star },
     { id: "announcement", label: "Barra Superior", icon: Megaphone },
     { id: "metrics", label: "Métricas de Confianza", icon: BarChart3 },
     { id: "contact", label: "Contacto & WhatsApp", icon: Phone },
@@ -1258,6 +1296,256 @@ export default function LandingEditorPage() {
               className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
             />
           </div>
+        </div>
+      )}
+
+      {/* 8. CONTENIDO: TAB 6 - TESTIMONIOS REALES DE TRANSPORTADORES */}
+      {activeTab === "testimonials" && (
+        <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+            <div>
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <span>Testimonios Reales de Transportadores en Ruta</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Calificaciones y opiniones de dueños de mulas y conductores visibles en la portada pública.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddTestimonial}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 transition-all flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[3]" />
+              <span>+ Añadir Testimonio</span>
+            </button>
+          </div>
+
+          {/* Selector de Testimonio */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {(config.testimonials || []).map((t, idx) => (
+              <button
+                key={t.id || idx}
+                type="button"
+                onClick={() => setActiveTestimonialIndex(idx)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                  activeTestimonialIndex === idx
+                    ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                    : "bg-carbon-900 text-slate-300 border border-white/10 hover:text-white"
+                }`}
+              >
+                <span>#{idx + 1}: {t.name}</span>
+                <span className="text-[10px] text-amber-300">★{t.rating || 5}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Formulario del Testimonio Activo */}
+          {config.testimonials && config.testimonials[activeTestimonialIndex] && (
+            <div className="p-5 rounded-2xl bg-carbon-950 border border-white/10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black uppercase text-amber-400">
+                    Editando Testimonio #{activeTestimonialIndex + 1}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list = [...config.testimonials];
+                      const cur = list[activeTestimonialIndex].active !== false;
+                      list[activeTestimonialIndex].active = !cur;
+                      setConfig({ ...config, testimonials: list });
+                      showSuccessToast(
+                        list[activeTestimonialIndex].active
+                          ? "Testimonio activado en portada"
+                          : "Testimonio oculto"
+                      );
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+                      config.testimonials[activeTestimonialIndex].active !== false
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                        : "bg-carbon-900 text-slate-400 border-white/10"
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        config.testimonials[activeTestimonialIndex].active !== false
+                          ? "bg-emerald-400 animate-pulse"
+                          : "bg-slate-500"
+                      }`}
+                    ></span>
+                    <span>
+                      {config.testimonials[activeTestimonialIndex].active !== false
+                        ? "Visible en Portada"
+                        : "Oculto"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list = [...config.testimonials];
+                      const cur = list[activeTestimonialIndex].verified !== false;
+                      list[activeTestimonialIndex].verified = !cur;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1 ${
+                      config.testimonials[activeTestimonialIndex].verified !== false
+                        ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                        : "bg-carbon-900 text-slate-400 border-white/10"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>
+                      {config.testimonials[activeTestimonialIndex].verified !== false
+                        ? "Cliente Verificado"
+                        : "Sin Badge Verificado"}
+                    </span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTestimonial(activeTestimonialIndex)}
+                  className="text-xs text-red-400 hover:underline flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Eliminar testimonio</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Nombre del Transportador *</label>
+                  <input
+                    type="text"
+                    value={config.testimonials[activeTestimonialIndex].name || ""}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].name = e.target.value;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    placeholder="Don Carlos Ramírez"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Rol / Empresa</label>
+                  <input
+                    type="text"
+                    value={config.testimonials[activeTestimonialIndex].role || ""}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].role = e.target.value;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    placeholder="Propietario Transportador"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Ruta Habitual</label>
+                  <input
+                    type="text"
+                    value={config.testimonials[activeTestimonialIndex].route || ""}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].route = e.target.value;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    placeholder="Ruta Bogotá - Buenaventura"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Tractomula</label>
+                  <input
+                    type="text"
+                    value={config.testimonials[activeTestimonialIndex].truck || ""}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].truck = e.target.value;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    placeholder="Kenworth T800 Aerocab"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Placa</label>
+                  <input
+                    type="text"
+                    value={config.testimonials[activeTestimonialIndex].plate || ""}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].plate = e.target.value;
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    placeholder="WTL-892"
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white uppercase font-mono focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Calificación (Estrellas)</label>
+                  <select
+                    value={config.testimonials[activeTestimonialIndex].rating || 5}
+                    onChange={(e) => {
+                      const list = [...config.testimonials];
+                      list[activeTestimonialIndex].rating = Number(e.target.value);
+                      setConfig({ ...config, testimonials: list });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  >
+                    <option value={5}>★★★★★ (5 Estrellas)</option>
+                    <option value={4}>★★★★☆ (4 Estrellas)</option>
+                    <option value={3}>★★★☆☆ (3 Estrellas)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Comentario / Testimonio del Conductor</label>
+                <textarea
+                  rows="3"
+                  value={config.testimonials[activeTestimonialIndex].comment || ""}
+                  onChange={(e) => {
+                    const list = [...config.testimonials];
+                    list[activeTestimonialIndex].comment = e.target.value;
+                    setConfig({ ...config, testimonials: list });
+                  }}
+                  placeholder="Cuenta la experiencia con el pulido, soldadura, accesorios o tiempos de entrega..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Foto del Conductor o de la Mula</label>
+                <ImageUploader
+                  label="Foto de Perfil / Mula"
+                  value={config.testimonials[activeTestimonialIndex].avatar || ""}
+                  onChange={(url) => {
+                    const list = [...config.testimonials];
+                    list[activeTestimonialIndex].avatar = url;
+                    setConfig({ ...config, testimonials: list });
+                  }}
+                  category="workshop"
+                  mockupTitle={config.testimonials[activeTestimonialIndex].name}
+                  mockupBadge="TESTIMONIO EN RUTA"
+                  mockupSubtitle={config.testimonials[activeTestimonialIndex].truck}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

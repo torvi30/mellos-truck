@@ -233,28 +233,82 @@ _¡Gracias por confiar la personalización de tu máquina en Mellos Truck!_`;
           </div>
 
           {/* Totales y Letras */}
-          <div className="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="space-y-1 max-w-md">
-              <span className="text-[10px] font-black uppercase text-slate-500">Valor en Letras:</span>
-              <div className="text-xs font-bold text-slate-800">{numeroALetrasCOP(totalCost)}</div>
-              <div className="text-[10px] text-slate-500 pt-2">
-                * Garantía de Taller: 12 meses en soldadura TIG y estructura en acero inox 304.
+          <div className="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+            <div className="space-y-3 max-w-md">
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-500">Valor en Letras:</span>
+                <div className="text-xs font-bold text-slate-800">{numeroALetrasCOP(totalCost)}</div>
+              </div>
+
+              {/* Sello de Garantía TIG & QR Code al Showroom */}
+              <div className="p-3 rounded-xl border border-amber-600/30 bg-amber-50/60 flex items-center gap-3">
+                {order.slug ? (
+                  <div className="flex-shrink-0 text-center">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=2&data=${encodeURIComponent(
+                        `${window.location.origin}/galeria/${order.slug}`
+                      )}`}
+                      alt="Código QR Showroom 4K"
+                      className="w-16 h-16 rounded border border-slate-300 mx-auto"
+                    />
+                    <span className="text-[8px] font-mono font-bold text-slate-600 block mt-0.5">
+                      ESCANEAR 4K
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex-shrink-0 p-2 rounded-lg bg-amber-500/20 text-amber-700">
+                    <CheckCircle2 className="w-8 h-8" />
+                  </div>
+                )}
+
+                <div className="space-y-0.5 text-xs">
+                  <div className="font-black text-slate-900 text-[11px] uppercase tracking-wide">
+                    🛡️ Garantía de Taller Mellos Truck
+                  </div>
+                  <p className="text-[10px] text-slate-600 leading-tight">
+                    Soldadura TIG de alta penetración y accesorios en acero inoxidable 304 con garantía estructural y pulido brillo espejo.
+                  </p>
+                  {order.slug && (
+                    <span className="text-[9px] text-amber-800 font-mono block">
+                      Ficha 4K en: mellostruck.com/galeria/{order.slug}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="w-full sm:w-64 space-y-1 text-xs">
+            <div className="w-full sm:w-64 space-y-1.5 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Repuestos Container:</span>
+                <span>Repuestos Container ({items.length}):</span>
                 <span className="font-mono">${partsCost.toLocaleString("es-CO")}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Mano de Obra:</span>
+                <span>Mano de Obra & Pailería:</span>
                 <span className="font-mono">${laborCost.toLocaleString("es-CO")}</span>
               </div>
-              <div className="flex justify-between text-base font-black text-slate-950 pt-2 border-t border-slate-900">
-                <span>TOTAL A PAGAR:</span>
-                <span className="font-mono text-amber-700">${totalCost.toLocaleString("es-CO")} COP</span>
+              <div className="flex justify-between text-base font-black text-slate-950 pt-2 border-t-2 border-slate-900">
+                <span>TOTAL LIQUIDADO:</span>
+                <span className="font-mono text-amber-800">${totalCost.toLocaleString("es-CO")} COP</span>
               </div>
+            </div>
+          </div>
+
+          {/* Firmas Formales para Impresión */}
+          <div className="pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs text-slate-600">
+            <div className="space-y-1 text-center">
+              <div className="border-b border-slate-400 pb-8"></div>
+              <span className="font-black text-slate-900 block text-[11px] mt-1">
+                JEFE DE PATIO & TALLER PESADOS
+              </span>
+              <span className="text-[10px] text-slate-500">Mellos Truck S.A.S. • Control Calidad</span>
+            </div>
+
+            <div className="space-y-1 text-center">
+              <div className="border-b border-slate-400 pb-8"></div>
+              <span className="font-black text-slate-900 block text-[11px] mt-1">
+                {order.cliente || "TRANSPORTADOR / PROPIETARIO"}
+              </span>
+              <span className="text-[10px] text-slate-500">C.C. / NIT • Recibido a Conformidad</span>
             </div>
           </div>
         </div>

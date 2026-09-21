@@ -209,6 +209,47 @@ export const INITIAL_LANDING_CONFIG = {
       },
     ],
   },
+  testimonials: [
+    {
+      id: "t1",
+      name: "Don Gustavo Ramírez",
+      role: "Propietario Transportador",
+      route: "Ruta Bogotá - Buenaventura",
+      truck: "Kenworth T800 Aerocab",
+      plate: "WTL-892",
+      rating: 5,
+      comment: "El bomper de 20 pulgadas y la visera que le hicieron a mi mula quedaron insuperables. En carretera todo el mundo se queda mirando el brillo espejo. Y la soldadura TIG es de verdad indestructible.",
+      avatar: "/images/showroom/kenworth_after.jpg",
+      verified: true,
+      active: true,
+    },
+    {
+      id: "t2",
+      name: "Carlos 'El Paisa' Morales",
+      role: "Conductor de Línea",
+      route: "Ruta Medellín - Costa Atlántica",
+      truck: "Mack Vision Elite",
+      plate: "MKV-404",
+      rating: 5,
+      comment: "Cumplieron el tiempo exacto que me prometieron: en 6 días me entregaron la nave con el escape doble, las cornetas y el bomper pulido. Excelente atención en el patio de Mellos Truck.",
+      avatar: "/images/showroom/mack_truck_custom.jpg",
+      verified: true,
+      active: true,
+    },
+    {
+      id: "t3",
+      name: "Jairo Henao",
+      role: "Transportes Especializados",
+      route: "Ruta Santanderes - Eje Cafetero",
+      truck: "Peterbilt 389 Classic",
+      plate: "PET-389",
+      rating: 5,
+      comment: "Compré los lujos en el Container y los instalaron ahí mismo. La calidad del acero 304 es auténtica, no se opaca con la lluvia ni con el salitre. 100% recomendados en toda Colombia.",
+      avatar: "/images/showroom/peterbilt_truck_custom.jpg",
+      verified: true,
+      active: true,
+    },
+  ],
 };
 
 export const INITIAL_WORK_ORDERS = [
@@ -1271,6 +1312,19 @@ export const vehiclesService = {
     list.unshift(newV);
     setLocalCollection("vehicles", list);
     return { vehicleId: newV.id, message: "Vehículo registrado" };
+  },
+
+  async delete(id) {
+    if (isConfigured && db) {
+      try {
+        await deleteDoc(doc(db, "vehicles", String(id)));
+        return { success: true };
+      } catch (e) {}
+    }
+    const list = getLocalCollection("vehicles", INITIAL_VEHICLES);
+    const updated = list.filter((v) => String(v.id) !== String(id));
+    setLocalCollection("vehicles", updated);
+    return { success: true };
   },
 };
 

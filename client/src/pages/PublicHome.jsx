@@ -22,6 +22,12 @@ import {
   Menu,
   Send,
   Flame,
+  ShoppingCart,
+  Trash2,
+  Plus,
+  Minus,
+  Star,
+  Quote,
 } from "lucide-react";
 
 export default function PublicHome() {
@@ -32,6 +38,10 @@ export default function PublicHome() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [quoteInitialService, setQuoteInitialService] = useState("");
+
+  // Carrito de cotización rápida de repuestos Container 4K
+  const [quoteCart, setQuoteCart] = useState([]);
+  const [showCartDrawer, setShowCartDrawer] = useState(false);
 
   // Formulario de cotización directa en la portada
   const [quoteForm, setQuoteForm] = useState({
@@ -70,6 +80,71 @@ export default function PublicHome() {
   const handleOpenQuote = (service = "", truck = "") => {
     setQuoteInitialService(service ? `${service} (${truck || "Pesado"})` : "");
     setIsQuoteModalOpen(true);
+  };
+
+  const handleAddToCart = (prod) => {
+    setQuoteCart((prev) => {
+      const existing = prev.find((item) => item.id === prod.id);
+      if (existing) {
+        showSuccessToast(`+1 ${prod.nombre} en tu lista`);
+        return prev.map((item) =>
+          item.id === prod.id ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      showSuccessToast(`${prod.nombre} agregado a tu lista de cotización`);
+      return [...prev, { ...prod, quantity: 1 }];
+    });
+  };
+
+  const handleUpdateCartQty = (prodId, delta) => {
+    setQuoteCart((prev) =>
+      prev
+        .map((item) => {
+          if (item.id === prodId) {
+            const newQty = item.quantity + delta;
+            return newQty > 0 ? { ...item, quantity: newQty } : null;
+          }
+          return item;
+        })
+        .filter(Boolean)
+    );
+  };
+
+  const handleRemoveFromCart = (prodId) => {
+    setQuoteCart((prev) => prev.filter((item) => item.id !== prodId));
+    showSuccessToast("Pieza removida de la lista");
+  };
+
+  const handleSendCartWhatsApp = () => {
+    if (quoteCart.length === 0) return;
+    const total = quoteCart.reduce(
+      (sum, it) => sum + (Number(it.precio) || 0) * it.quantity,
+      0
+    );
+    const count = quoteCart.reduce((sum, it) => sum + it.quantity, 0);
+
+    const itemsText = quoteCart
+      .map(
+        (it, idx) =>
+          `  ${idx + 1}. *${it.nombre}* (x${it.quantity}) -> $${(
+            (Number(it.precio) || 0) * it.quantity
+          ).toLocaleString("es-CO")} COP [SKU: ${it.sku || "N/A"}]`
+      )
+      .join("\n");
+
+    const message =
+      `¡Hola *Mellos Truck*! 🚛📦✨\n\n` +
+      `Deseo cotizar el siguiente pedido de repuestos y accesorios del *Container 4K* (${count} piezas):\n\n` +
+      `${itemsText}\n\n` +
+      `💰 *VALOR TOTAL ESTIMADO: $${total.toLocaleString("es-CO")} COP*\n\n` +
+      `📍 *Mi consulta:* ¿Tienen disponibilidad inmediata para despacho o instalación en patio?`;
+
+    const waNum = config?.whatsappNumber ? config.whatsappNumber.replace(/\D/g, "") : "573104567890";
+    window.open(
+      `https://wa.me/${waNum}?text=${encodeURIComponent(message)}`,
+      "_blank"
+    );
+    showSuccessToast("Abriendo WhatsApp con tu pedido multirrepuesto...");
   };
 
   const handleDirectQuoteSubmit = async (e) => {
@@ -451,13 +526,32 @@ export default function PublicHome() {
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => handleOpenQuote(prod.nombre)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-carbon-950 transition-all flex items-center gap-1"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Pedir</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleAddToCart(prod)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                          quoteCart.some((it) => it.id === prod.id)
+                            ? "bg-amber-500 text-carbon-950 font-black shadow-md shadow-amber-500/20"
+                            : "bg-carbon-900 text-slate-300 border border-white/10 hover:border-amber-500/40 hover:text-white"
+                        }`}
+                        title="Añadir a la lista de cotización múltiple"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <span>
+                          {quoteCart.find((it) => it.id === prod.id)
+                            ? `En Lista (${quoteCart.find((it) => it.id === prod.id).quantity})`
+                            : "+ Cotizar"}
+                        </span>
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenQuote(prod.nombre)}
+                        className="p-1.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-carbon-950 transition-all"
+                        title="Cotizar directo por formulario"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -508,6 +602,80 @@ export default function PublicHome() {
           </div>
         </div>
       </section>
+
+      {/* 5.1 Testimonios Reales de Transportadores en Ruta */}
+      {config?.testimonials && config.testimonials.filter((t) => t.active !== false).length > 0 && (
+        <section id="testimonios" className="py-16 sm:py-24 border-t border-white/5 bg-carbon-950/60">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <span className="text-xs font-black uppercase tracking-widest text-amber-400">
+                ★ Voces de la Carretera
+              </span>
+              <h2 className="text-3xl font-black text-white tracking-tight">
+                Transportadores que Ruedan con Mellos Truck
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400">
+                La satisfacción de los dueños de mulas y conductores en cada kilómetro de las carreteras colombianas.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {config.testimonials
+                .filter((t) => t.active !== false)
+                .map((t, idx) => (
+                  <div
+                    key={t.id || idx}
+                    className="glass-card p-6 rounded-2xl border border-white/10 flex flex-col justify-between space-y-4 hover:border-amber-500/30 transition-all shadow-xl relative"
+                  >
+                    <div className="space-y-3">
+                      {/* Estrellas y Badge */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1 text-amber-400">
+                          {[...Array(t.rating || 5)].map((_, i) => (
+                            <Star key={i} className="w-4 h-4 fill-amber-400 stroke-amber-400" />
+                          ))}
+                        </div>
+                        {t.verified !== false && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Cliente Verificado</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-300 italic leading-relaxed">
+                        "{t.comment}"
+                      </p>
+                    </div>
+
+                    {/* Info Conductor & Mula */}
+                    <div className="pt-3 border-t border-white/5 flex items-center gap-3">
+                      {t.avatar && (
+                        <img
+                          src={t.avatar}
+                          alt={t.name}
+                          className="w-11 h-11 rounded-full object-cover border-2 border-amber-500/40"
+                          onError={(e) => {
+                            e.target.src = "/images/showroom/kenworth_after.jpg";
+                          }}
+                        />
+                      )}
+                      <div>
+                        <div className="font-extrabold text-sm text-white">{t.name}</div>
+                        <div className="text-[11px] text-amber-400 font-mono">
+                          {t.truck} {t.plate ? `• Placa ${t.plate}` : ""}
+                        </div>
+                        {t.route && (
+                          <div className="text-[10px] text-slate-400 mt-0.5">{t.route}</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 6. Formulario de Cotización Directa & Ubicación */}
       <section id="contacto" className="py-16 sm:py-24 border-t border-white/5">
@@ -700,6 +868,161 @@ export default function PublicHome() {
         onClose={() => setIsQuoteModalOpen(false)}
         initialService={quoteInitialService}
       />
+
+      {/* 8. Barra Flotante de Cotización Multirrepuesto (Dock Container 4K) */}
+      {quoteCart.length > 0 && (
+        <aside
+          aria-label="Carrito de Cotización Multirrepuesto"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-40 bg-carbon-950/95 backdrop-blur-md p-3.5 rounded-2xl border-2 border-amber-500/50 shadow-2xl shadow-amber-500/20 animate-fade-in flex flex-col gap-2"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-amber-500 text-carbon-950 font-black shadow-md shadow-amber-500/30">
+                <ShoppingCart className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-black text-white block">
+                  Cotización Container ({quoteCart.reduce((sum, it) => sum + it.quantity, 0)} piezas)
+                </span>
+                <span className="text-xs font-mono font-bold text-amber-400">
+                  Total: ${quoteCart.reduce((acc, it) => acc + Number(it.precio || 0) * it.quantity, 0).toLocaleString("es-CO")} COP
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowCartDrawer(true)}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-carbon-800 text-slate-300 hover:text-white"
+            >
+              Ver Lista
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 pt-1 border-t border-white/10">
+            <button
+              onClick={handleSendCartWhatsApp}
+              className="flex-1 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-emerald-600 text-carbon-950 shadow-md shadow-emerald-500/30 hover:brightness-110 flex items-center justify-center gap-1.5 transition-all"
+            >
+              <MessageCircle className="w-3.5 h-3.5 fill-current" />
+              <span>Cotizar Todo por WhatsApp</span>
+            </button>
+
+            <button
+              onClick={() => setQuoteCart([])}
+              className="p-2 rounded-xl text-slate-400 hover:text-red-400 hover:bg-carbon-900"
+              title="Vaciar lista"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {/* 9. Modal / Drawer Detallado de Carrito Container */}
+      {showCartDrawer && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setShowCartDrawer(false)}
+        >
+          <div
+            className="glass-card max-w-lg w-full rounded-2xl p-6 space-y-4 border border-amber-500/30 bg-carbon-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400">
+                  <ShoppingCart className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">Tu Lista de Cotización Container</h3>
+                  <p className="text-xs text-slate-400">Repuestos y lujos seleccionados para cotizar</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCartDrawer(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
+              {quoteCart.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-xl bg-carbon-950 border border-white/5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={item.imagen_url || "/images/showroom/detail_bumper_chrome.jpg"}
+                      alt={item.nombre}
+                      className="w-12 h-12 rounded-lg object-cover bg-carbon-900 border border-white/10"
+                    />
+                    <div>
+                      <h4 className="text-xs font-bold text-white line-clamp-1">{item.nombre}</h4>
+                      <span className="text-[10px] font-mono text-slate-400">SKU: {item.sku || "N/A"}</span>
+                      <div className="text-xs font-bold text-amber-400 font-mono">
+                        ${Number(item.precio || 0).toLocaleString("es-CO")} COP
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 bg-carbon-900 border border-white/10 rounded-lg p-0.5">
+                      <button
+                        onClick={() => handleUpdateCartQty(item.id, -1)}
+                        className="p-1 rounded text-slate-300 hover:text-white hover:bg-carbon-800"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="text-xs font-mono font-bold text-white px-1">{item.quantity}</span>
+                      <button
+                        onClick={() => handleUpdateCartQty(item.id, 1)}
+                        className="p-1 rounded text-slate-300 hover:text-white hover:bg-carbon-800"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => handleRemoveFromCart(item.id)}
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-400"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-sm">
+              <span className="text-slate-400">Total Estimado:</span>
+              <strong className="text-amber-400 font-mono text-base">
+                ${quoteCart.reduce((acc, it) => acc + Number(it.precio || 0) * it.quantity, 0).toLocaleString("es-CO")} COP
+              </strong>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                onClick={() => setShowCartDrawer(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-carbon-800 text-slate-300 hover:bg-carbon-700"
+              >
+                Seguir Mirando
+              </button>
+              <button
+                onClick={() => {
+                  setShowCartDrawer(false);
+                  handleSendCartWhatsApp();
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-emerald-600 text-carbon-950 hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-emerald-500/25"
+              >
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>Enviar a WhatsApp Oficial</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import ImageUploader from "../components/ImageUploader";
 import {
-  getVehiclesRequest,
-  createVehicleRequest,
-  getClientsRequest,
-} from "../api/api";
-import { showSuccessToast, showErrorToast } from "../utils/alerts";
+  vehiclesService,
+  clientsService,
+  workOrdersService,
+} from "../services/firebaseService.js";
+import { showSuccessToast, showErrorToast, showConfirmAlert } from "../utils/alerts";
 import {
   Truck,
   Plus,
@@ -15,14 +17,33 @@ import {
   Calendar,
   X,
   FileText,
+  Wrench,
+  Trash2,
+  ExternalLink,
+  ArrowRight,
+  Clock,
+  Sparkles,
+  Phone,
+  Layers,
 } from "lucide-react";
 
+const DEFAULT_TRUCK_IMAGES = {
+  Kenworth: "/images/showroom/kenworth_after.jpg",
+  Mack: "/images/showroom/mack_truck_custom.jpg",
+  Peterbilt: "/images/showroom/peterbilt_truck_custom.jpg",
+  Freightliner: "/images/showroom/kenworth_before.jpg",
+  International: "/images/showroom/detail_bumper_chrome.jpg",
+};
+
 export default function VehiclesPage() {
+  const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [clients, setClients] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [historyVehicle, setHistoryVehicle] = useState(null);
 
   const [form, setForm] = useState({
     client_id: "",
@@ -32,6 +53,7 @@ export default function VehiclesPage() {
     model: "2024",
     vehicle_type: "Tractomula",
     color: "",
+    image_url: "",
     notes: "",
   });
 
@@ -47,14 +69,16 @@ export default function VehiclesPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [vData, cData] = await Promise.all([
-        getVehiclesRequest(),
-        getClientsRequest(),
+      const [vData, cData, oData] = await Promise.all([
+        vehiclesService.getAll(),
+        clientsService.getAll(),
+        workOrdersService.getAll({ include_archived: true }),
       ]);
       setVehicles(Array.isArray(vData) ? vData : []);
       setClients(Array.isArray(cData) ? cData : []);
+      setOrders(oData.orders || []);
     } catch (error) {
-      console.error("Error cargando flota:", error);
+      console.error("Error cargando flota desde Firebase:", error);
     } finally {
       setLoading(false);
     }
@@ -87,7 +111,7 @@ export default function VehiclesPage() {
     const matchedClient = clients.find((c) => String(c.id) === String(form.client_id));
 
     try {
-      const res = await createVehicleRequest({
+      const res = await vehiclesService.create({
         ...form,
         client_name: matchedClient ? matchedClient.name : "Cliente Particular",
         client_phone: matchedClient ? matchedClient.phone : "",
@@ -104,6 +128,7 @@ export default function VehiclesPage() {
           model: "2024",
           vehicle_type: "Tractomula",
           color: "",
+          image_url: "",
           notes: "",
         });
         await loadData();
@@ -113,6 +138,61 @@ export default function VehiclesPage() {
     }
   };
 
+  const handleDelete = async (vehicleId, plate) => {
+    const confirm = await showConfirmAlert(
+      `¿Eliminar vehículo ${plate}?`,
+      "Esta acción retirará el camión del padrón de la flota."
+    );
+    if (!confirm) return;
+
+    try {
+      await vehiclesService.delete(vehicleId);
+      showSuccessToast(`Vehículo ${plate} eliminado`);
+      await loadData();
+    } catch (err) {
+      showErrorToast("No se pudo eliminar el vehículo");
+    }
+  };
+
+  const handleSendToWorkshop = async (v) => {
+    const confirm = await showConfirmAlert(
+      `¿Ingresar ${v.plate} al Taller?`,
+      `Se creará una orden de trabajo activa en el patio para ${v.brand} ${v.line || ""} asignada a ${v.client_name || "Particular"}.`
+    );
+    if (!confirm) return;
+
+    try {
+      const matchedClient = clients.find((c) => String(c.id) === String(v.client_id));
+      const res = await workOrdersService.create({
+        cliente: matchedClient?.name || v.client_name || "Cliente Particular",
+        telefono: matchedClient?.phone || v.client_phone || "",
+        placa: v.plate,
+        marca: v.brand || "Kenworth",
+        linea: v.line || "T800",
+        color: v.color || "Personalizado",
+        before_url: v.image_url || DEFAULT_TRUCK_IMAGES[v.brand] || DEFAULT_TRUCK_IMAGES.Kenworth,
+        costo_mano_obra: 2500000,
+        descripcion: v.notes || `Adecuación artesanal y lujos para tractomula ${v.plate}.`,
+      });
+
+      if (res.success) {
+        showSuccessToast(`¡Mula ${v.plate} ingresada con éxito a patio de taller!`);
+        navigate("/admin/workshop");
+      } else {
+        showErrorToast("Error al ingresar la mula a taller");
+      }
+    } catch (err) {
+      console.error(err);
+      showErrorToast("No se pudo enviar la orden a taller");
+    }
+  };
+
+  const getVehicleOrders = (plate) => {
+    if (!plate) return [];
+    const cleanPlate = plate.toUpperCase().trim();
+    return orders.filter((o) => (o.placa || "").toUpperCase().trim() === cleanPlate);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* 1. Header de Flota */}
@@ -120,13 +200,13 @@ export default function VehiclesPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">
             <Truck className="w-4 h-4" />
-            <span>Padrón de Vehículos & Pesados</span>
+            <span>Padrón de Vehículos & Pesados • Firebase Cloud</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             Flota de Tractomulas Registradas
           </h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            Registro de camiones vinculados a transportadores y órdenes de taller.
+            Registro de camiones vinculados a transportadores con ingreso en 1-clic a patio de taller.
           </p>
         </div>
 
@@ -135,20 +215,28 @@ export default function VehiclesPage() {
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Registrar Mula</span>
+          <span>+ Registrar Nueva Mula</span>
         </button>
       </div>
 
-      {/* 2. Barra de Búsqueda */}
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por placa, marca, línea o transportador..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-carbon-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-colors"
-        />
+      {/* 2. Barra de Búsqueda y Métricas */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="relative max-w-md w-full">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por placa, marca, línea o transportador..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-carbon-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-colors"
+          />
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-slate-400">
+          <span>Total en Flota: <strong className="text-amber-400 font-mono text-sm">{vehicles.length}</strong></span>
+          <span>•</span>
+          <span>Clientes Vinculados: <strong className="text-white font-mono text-sm">{clients.length}</strong></span>
+        </div>
       </div>
 
       {/* 3. Grid de Vehículos */}
@@ -162,64 +250,143 @@ export default function VehiclesPage() {
           <Truck className="w-12 h-12 text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-white">No se encontraron vehículos</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Registra una nueva mula para asignarla a órdenes de trabajo.
+            Registra una nueva mula para asignarla a órdenes de trabajo y control de patio.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredVehicles.map((v) => (
-            <div
-              key={v.id}
-              className="glass-card p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-amber-500/30 transition-all"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-black text-sm px-2.5 py-1 rounded-md bg-carbon-950 border border-white/15 text-amber-400">
-                    {v.plate}
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-carbon-800 text-slate-300">
-                    {v.vehicle_type || "Tractomula"}
-                  </span>
-                </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredVehicles.map((v) => {
+            const vOrders = getVehicleOrders(v.plate);
+            const activeOrder = vOrders.find((o) => o.estado !== "Entregado" && !o.archivado);
+            const truckPhoto =
+              v.image_url ||
+              DEFAULT_TRUCK_IMAGES[v.brand] ||
+              DEFAULT_TRUCK_IMAGES.Kenworth;
 
-                <h3 className="font-extrabold text-base text-white">
-                  {v.brand} {v.line}
-                </h3>
+            return (
+              <div
+                key={v.id}
+                className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-amber-500/40 transition-all flex flex-col justify-between group shadow-xl"
+              >
+                {/* Foto de la Mula */}
+                <div className="relative h-44 bg-carbon-950 overflow-hidden">
+                  <img
+                    src={truckPhoto}
+                    alt={v.plate}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={(e) => {
+                      e.target.src = DEFAULT_TRUCK_IMAGES.Kenworth;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-carbon-950 via-carbon-950/20 to-transparent"></div>
 
-                <div className="space-y-1 text-xs text-slate-400">
-                  <div className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Transportador: <strong className="text-slate-200">{v.client_name || "Particular"}</strong></span>
+                  <div className="absolute top-3 left-3 flex items-center gap-2">
+                    <span className="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-carbon-950/90 backdrop-blur-md border border-white/20 text-amber-400 shadow-md">
+                      {v.plate}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-carbon-900/80 backdrop-blur-md text-slate-300 border border-white/10">
+                      {v.vehicle_type || "Tractomula"}
+                    </span>
                   </div>
-                  {v.color && (
-                    <div className="flex items-center gap-1.5">
-                      <Palette className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Color: {v.color}</span>
+
+                  {activeOrder && (
+                    <div className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-amber-500 text-carbon-950 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-lg animate-pulse">
+                      <Wrench className="w-2.5 h-2.5" />
+                      <span>En Patio: {activeOrder.estado}</span>
                     </div>
                   )}
-                  {v.model && (
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Modelo: {v.model}</span>
-                    </div>
-                  )}
+
+                  <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
+                    <span className="font-black text-sm text-white drop-shadow truncate">
+                      {v.brand} {v.line}
+                    </span>
+                    <span className="text-[11px] font-mono text-amber-400 drop-shadow">
+                      {v.model || "2024"}
+                    </span>
+                  </div>
                 </div>
 
-                {v.notes && (
-                  <p className="text-xs text-slate-400 italic bg-carbon-950/60 p-2.5 rounded-xl border border-white/5">
-                    "{v.notes}"
-                  </p>
-                )}
+                {/* Contenido / Info */}
+                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-carbon-950/60 border border-white/5">
+                      <div className="flex items-center gap-1.5 truncate">
+                        <User className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                        <span className="text-slate-300 truncate">
+                          {v.client_name || "Particular"}
+                        </span>
+                      </div>
+                      {v.client_phone && (
+                        <a
+                          href={`https://wa.me/${v.client_phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 hover:text-emerald-300 p-1"
+                          title="Contactar por WhatsApp"
+                        >
+                          <Phone className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1">
+                        <Palette className="w-3 h-3 text-slate-500" />
+                        <span className="truncate">{v.color || "Color Estándar"}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Layers className="w-3 h-3 text-slate-500" />
+                        <span>Historial: {vOrders.length} orden(es)</span>
+                      </div>
+                    </div>
+
+                    {v.notes && (
+                      <p className="text-[11px] text-slate-400 italic bg-carbon-950/40 p-2 rounded-lg border border-white/5 line-clamp-2">
+                        "{v.notes}"
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Botonera de Acciones Rápidas */}
+                  <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setHistoryVehicle(v)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-carbon-800 text-slate-300 hover:text-white hover:bg-carbon-700 flex items-center gap-1"
+                        title="Ver historial de órdenes de esta mula"
+                      >
+                        <Clock className="w-3 h-3" />
+                        <span>Historial ({vOrders.length})</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(v.id, v.plate)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                        title="Eliminar vehículo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => handleSendToWorkshop(v)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-black bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 hover:brightness-110 shadow-md shadow-amber-500/20 flex items-center gap-1 transition-all"
+                    >
+                      <Wrench className="w-3 h-3" />
+                      <span>Ingresar a Patio</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Modal para Registrar Vehículo */}
+      {/* MODAL 1: Registrar Vehículo con ImageUploader */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full rounded-2xl p-6 space-y-4 border border-white/15">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="glass-card max-w-xl w-full rounded-2xl p-6 space-y-4 border border-white/15 my-8">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <Truck className="w-5 h-5 text-amber-400" />
@@ -227,14 +394,14 @@ export default function VehiclesPage() {
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleCreate} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Placa *</label>
                   <input
@@ -331,13 +498,31 @@ export default function VehiclesPage() {
                 </div>
               </div>
 
+              {/* Subida de Foto con ImageUploader */}
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Notas de Accesorios / Modificaciones</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Foto de la Tractomula (Opcional)
+                </label>
+                <ImageUploader
+                  label="Foto de la Mula"
+                  value={form.image_url}
+                  onChange={(url) => setForm({ ...form, image_url: url })}
+                  category="workshop"
+                  mockupTitle={form.plate ? `Mula ${form.plate}` : "Tractomula en Flota"}
+                  mockupBadge={form.brand}
+                  mockupSubtitle={`${form.line || ""} - ${form.color || ""}`}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Notas de Accesorios / Modificaciones Previas
+                </label>
                 <textarea
                   rows="2"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder='Bomper de 20" instalado, visera espejo, cornetas...'
+                  placeholder='Bomper de 20" instalado, visera espejo, cornetas Hadley...'
                   className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
                 ></textarea>
               </div>
@@ -352,12 +537,121 @@ export default function VehiclesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110"
                 >
-                  Registrar Vehículo
+                  Registrar Vehículo en Firebase
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: Historial de Órdenes de la Mula */}
+      {historyVehicle && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setHistoryVehicle(null)}
+        >
+          <div
+            className="glass-card max-w-2xl w-full rounded-2xl p-6 space-y-4 border border-white/15 bg-carbon-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/25">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">
+                    Historial de Taller: {historyVehicle.brand} {historyVehicle.line}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Placa: <strong className="text-amber-400 font-mono">{historyVehicle.plate}</strong> • Propietario: {historyVehicle.client_name || "Particular"}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setHistoryVehicle(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-carbon-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Listado de Órdenes */}
+            <div className="space-y-3 max-h-96 overflow-y-auto pr-1 custom-scrollbar">
+              {getVehicleOrders(historyVehicle.plate).length === 0 ? (
+                <div className="p-8 text-center text-slate-400 space-y-2">
+                  <Wrench className="w-8 h-8 text-slate-600 mx-auto" />
+                  <p className="text-xs">Esta mula aún no tiene registros de ingresos en patio.</p>
+                  <button
+                    onClick={() => {
+                      setHistoryVehicle(null);
+                      handleSendToWorkshop(historyVehicle);
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110"
+                  >
+                    Crear Primer Ingreso a Taller
+                  </button>
+                </div>
+              ) : (
+                getVehicleOrders(historyVehicle.plate).map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="p-4 rounded-xl bg-carbon-950/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                          {ord.estado}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          Ingreso: {new Date(ord.fecha_ingreso || Date.now()).toLocaleDateString("es-CO")}
+                        </span>
+                      </div>
+                      <p className="text-xs text-white font-medium line-clamp-1">
+                        {ord.descripcion || "Mano de obra artesanal y lujos."}
+                      </p>
+                      <div className="text-[11px] text-slate-400 flex items-center gap-3">
+                        <span>Repuestos: {ord.items?.length || 0}</span>
+                        <span>•</span>
+                        <span>Total: <strong className="text-amber-400">${Number(ord.costo_total || 0).toLocaleString()} COP</strong></span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center">
+                      {ord.slug && (
+                        <Link
+                          to={`/galeria/${ord.slug}`}
+                          target="_blank"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500 hover:text-carbon-950 flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Showroom</span>
+                        </Link>
+                      )}
+                      <Link
+                        to="/admin/workshop"
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-carbon-800 text-slate-200 hover:text-white flex items-center gap-1"
+                      >
+                        <Wrench className="w-3 h-3" />
+                        <span>Ver en Tablero</span>
+                      </Link>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex justify-end pt-3 border-t border-white/10">
+              <button
+                onClick={() => setHistoryVehicle(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-carbon-800 text-slate-300 hover:bg-carbon-700"
+              >
+                Cerrar Historial
+              </button>
+            </div>
           </div>
         </div>
       )}
