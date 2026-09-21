@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   Sparkles,
@@ -60,7 +60,13 @@ export default function TransformationShowcase({
         ];
 
   const [activeProjectId, setActiveProjectId] = useState(projects[0]?.id || "kw-wtl892");
-  const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0];
+  const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0] || {};
+
+  useEffect(() => {
+    if (projects.length > 0 && !projects.find((p) => p.id === activeProjectId)) {
+      setActiveProjectId(projects[0].id);
+    }
+  }, [projects, activeProjectId]);
 
   const [viewMode, setViewMode] = useState("after"); // 'after' | 'before' | 'side' | 'slider'
   const [showHotspots, setShowHotspots] = useState(true);
@@ -70,11 +76,11 @@ export default function TransformationShowcase({
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
   const sliderContainerRef = useRef(null);
 
-  const hotspots = beforeAfter.hotspots || [
+  const defaultHotspots = [
     {
       id: "bumper",
       tag: "BOMPER ARTESANAL",
-      title: 'Bomper de 20" en Acero Inoxidable Calibre 10',
+      title: 'Bomper de Acero Inoxidable de 20" con Luces LED & Soldadura TIG',
       subtitle: "Corte láser de precisión con acabado tipo espejo y acoples de aire ocultos.",
       image: "/images/showroom/detail_bumper_chrome.jpg",
       x: 28,
@@ -83,7 +89,7 @@ export default function TransformationShowcase({
     {
       id: "visera",
       tag: "VISERA & CORNETAS",
-      title: "Visera Americana Gangsta Calibre 10 & Cornetas",
+      title: "Visera Americana en Acero Espejo & Doble Corneta Hadley",
       subtitle: "Acero inoxidable calidad 304 acompañada de cornetas Hadley neumáticas de 24V.",
       image: "/images/showroom/detail_visera_cornetas.jpg",
       x: 68,
@@ -92,7 +98,7 @@ export default function TransformationShowcase({
     {
       id: "rines",
       tag: "RINES & COPAS SPIKES",
-      title: "Rines Pulidos Diamantados con Copas Spikes",
+      title: "Rines Pulidos Alcoa, Spikes en Punta & Luces Ámbar de Bajo Chasis",
       subtitle: "Tratamiento de pulido artesanal a espejo con tuercas cónicas de seguridad.",
       image: "/images/showroom/detail_rines_spikes.jpg",
       x: 48,
@@ -100,12 +106,26 @@ export default function TransformationShowcase({
     },
   ];
 
-  const specs = beforeAfter.specs || [
+  const defaultSpecs = [
     { icon: "⏱️", label: "Tiempo en Taller", value: "8 Días Hábiles" },
-    { icon: "🛡️", label: "Garantía de Obra", value: "De por vida en soldadura TIG" },
-    { icon: "💎", label: "Material Principal", value: "Inox 304 Grado Espejo" },
-    { icon: "⚡", label: "Nivel de Modificación", value: "Stage 3 (Full Custom)" },
+    { icon: "🛡️", label: "Garantía Soldadura", value: "De por Vida (TIG)" },
+    { icon: "💎", label: "Acabado Principal", value: "Inox 304 Espejo" },
+    { icon: "⚡", label: "Nivel Modificación", value: "Stage 3 (Full Custom)" },
   ];
+
+  const hotspots =
+    activeProject?.hotspots && activeProject.hotspots.length > 0
+      ? activeProject.hotspots
+      : beforeAfter.hotspots && beforeAfter.hotspots.length > 0
+      ? beforeAfter.hotspots
+      : defaultHotspots;
+
+  const specs =
+    activeProject?.specs && activeProject.specs.length > 0
+      ? activeProject.specs
+      : beforeAfter.specs && beforeAfter.specs.length > 0
+      ? beforeAfter.specs
+      : defaultSpecs;
 
   const updateSlider = useCallback((clientX) => {
     if (!sliderContainerRef.current) return;
@@ -412,7 +432,64 @@ export default function TransformationShowcase({
         ))}
       </div>
 
-      {/* 5. Barra Inferior con Resumen y CTAs */}
+      {/* 5. Planos Detalle: Piezas & Lujos Instalados */}
+      {hotspots && hotspots.length > 0 && (
+        <div className="space-y-4 pt-3 border-t border-white/5">
+          <div className="text-center max-w-lg mx-auto">
+            <span className="text-[11px] font-black uppercase tracking-widest text-amber-400 block mb-0.5">
+              PLANOS DETALLE
+            </span>
+            <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+              Piezas & Lujos Instalados
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {hotspots.map((spot, i) => (
+              <div
+                key={spot.id || i}
+                onClick={() => {
+                  setSelectedHotspot(selectedHotspot?.id === spot.id ? null : spot);
+                  setViewMode("after");
+                }}
+                className={`glass-card rounded-2xl overflow-hidden border transition-all duration-300 cursor-pointer group ${
+                  selectedHotspot?.id === spot.id
+                    ? "border-amber-500 shadow-glow-amber scale-[1.02]"
+                    : "border-white/10 hover:border-amber-500/40"
+                }`}
+              >
+                <div className="h-44 bg-carbon-950 overflow-hidden relative">
+                  <img
+                    src={spot.image || spot.url || "/images/showroom/detail_bumper_chrome.jpg"}
+                    alt={spot.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={(e) => {
+                      e.target.src = "/images/showroom/detail_bumper_chrome.jpg";
+                    }}
+                  />
+                  {spot.tag && (
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[10px] font-black uppercase text-amber-400 border border-white/10">
+                      {spot.tag}
+                    </span>
+                  )}
+                </div>
+                <div className="p-4 space-y-1.5 bg-carbon-900">
+                  <h4 className="font-bold text-xs sm:text-sm text-slate-200 line-clamp-2 group-hover:text-amber-400 transition-colors">
+                    {spot.title}
+                  </h4>
+                  {spot.subtitle && (
+                    <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                      {spot.subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. Barra Inferior con Resumen y CTAs */}
       <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">

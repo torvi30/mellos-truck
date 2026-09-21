@@ -160,30 +160,38 @@ export default function ShowroomPage() {
 
         {/* 4. Especificaciones del Trabajo de Taller */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="glass-card p-5 rounded-2xl text-center space-y-1">
-            <Clock className="w-5 h-5 text-amber-400 mx-auto mb-2" />
-            <div className="text-xs text-slate-400 font-medium">Tiempo en Taller</div>
-            <div className="text-base font-extrabold text-white">8 Días Hábiles</div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl text-center space-y-1">
-            <ShieldCheck className="w-5 h-5 text-emerald-400 mx-auto mb-2" />
-            <div className="text-xs text-slate-400 font-medium">Garantía Soldadura</div>
-            <div className="text-base font-extrabold text-white">De por Vida (TIG)</div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl text-center space-y-1">
-            <Sparkles className="w-5 h-5 text-cyan-400 mx-auto mb-2" />
-            <div className="text-xs text-slate-400 font-medium">Acabado Principal</div>
-            <div className="text-base font-extrabold text-white">Inox 304 Espejo</div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl text-center space-y-1">
-            <Truck className="w-5 h-5 text-orange-400 mx-auto mb-2" />
-            <div className="text-xs text-slate-400 font-medium">Nivel Modificación</div>
-            <div className="text-base font-extrabold text-white">Stage 3 (Full Custom)</div>
-          </div>
+          {(showcase?.specs || [
+            { icon: "⏱️", label: "Tiempo en Taller", value: "8 Días Hábiles" },
+            { icon: "🛡️", label: "Garantía Soldadura", value: "De por Vida (TIG)" },
+            { icon: "💎", label: "Acabado Principal", value: "Inox 304 Espejo" },
+            { icon: "⚡", label: "Nivel Modificación", value: "Stage 3 (Full Custom)" },
+          ]).map((spec, idx) => (
+            <div key={idx} className="glass-card p-5 rounded-2xl text-center space-y-1">
+              <span className="text-2xl block mb-1">{spec.icon}</span>
+              <div className="text-xs text-slate-400 font-medium">{spec.label}</div>
+              <div className="text-base font-extrabold text-white">{spec.value}</div>
+            </div>
+          ))}
         </div>
 
         {/* 5. Galería Detallada de Piezas Instaladas */}
-        {showcase?.photos && showcase.photos.length > 0 && (
+        {((showcase?.photos && showcase.photos.length > 0) ? showcase.photos : [
+          {
+            id: 1,
+            title: 'Bomper de Acero Inoxidable de 20" con Luces LED & Soldadura TIG',
+            url: "/images/showroom/detail_bumper_chrome.jpg",
+          },
+          {
+            id: 2,
+            title: "Visera Americana en Acero Espejo & Doble Corneta Hadley",
+            url: "/images/showroom/detail_visera_cornetas.jpg",
+          },
+          {
+            id: 3,
+            title: "Rines Pulidos Alcoa, Spikes en Punta & Luces Ámbar de Bajo Chasis",
+            url: "/images/showroom/detail_rines_spikes.jpg",
+          },
+        ]).length > 0 && (
           <div className="space-y-4">
             <div className="text-center max-w-lg mx-auto">
               <span className="text-xs font-black uppercase tracking-wider text-amber-400">
@@ -193,14 +201,30 @@ export default function ShowroomPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {showcase.photos.map((photo, i) => (
+              {((showcase?.photos && showcase.photos.length > 0) ? showcase.photos : [
+                {
+                  id: 1,
+                  title: 'Bomper de Acero Inoxidable de 20" con Luces LED & Soldadura TIG',
+                  url: "/images/showroom/detail_bumper_chrome.jpg",
+                },
+                {
+                  id: 2,
+                  title: "Visera Americana en Acero Espejo & Doble Corneta Hadley",
+                  url: "/images/showroom/detail_visera_cornetas.jpg",
+                },
+                {
+                  id: 3,
+                  title: "Rines Pulidos Alcoa, Spikes en Punta & Luces Ámbar de Bajo Chasis",
+                  url: "/images/showroom/detail_rines_spikes.jpg",
+                },
+              ]).map((photo, i) => (
                 <div
                   key={i}
-                  className="glass-card rounded-2xl overflow-hidden border border-white/10 group"
+                  className="glass-card rounded-2xl overflow-hidden border border-white/10 group hover:border-amber-500/40 transition-all duration-300"
                 >
                   <div className="h-52 bg-carbon-950 overflow-hidden">
                     <img
-                      src={photo.url}
+                      src={photo.url || photo.image}
                       alt={photo.title}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       onError={(e) => {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import ImageUploader from "../components/ImageUploader";
+import BeforeAfterSlider from "../components/BeforeAfterSlider";
 import { settingsService } from "../services/firebaseService.js";
 import { showSuccessToast, showErrorToast, showConfirmAlert } from "../utils/alerts";
 import {
@@ -16,21 +17,25 @@ import {
   ExternalLink,
   MapPin,
   CheckCircle2,
+  Truck,
+  Clock,
+  ShieldCheck,
+  Layers,
+  Eye,
+  Edit3,
+  ChevronRight,
+  Image as ImageIcon,
+  Check,
+  HelpCircle,
 } from "lucide-react";
-
-const PRESET_TRUCKS = [
-  { name: "Kenworth T800 (Azul Showroom)", url: "/images/showroom/kenworth_after.jpg" },
-  { name: "Mack Vision Elite (Rojo Rubí)", url: "/images/showroom/mack_truck_custom.jpg" },
-  { name: "Peterbilt 389 (Verde Esmeralda)", url: "/images/showroom/peterbilt_truck_custom.jpg" },
-  { name: "Bomper Detalle Acero 304", url: "/images/showroom/detail_bumper_chrome.jpg" },
-  { name: "Kenworth Original (Llegada)", url: "/images/showroom/kenworth_before.jpg" },
-];
 
 export default function LandingEditorPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("hero"); // "hero" | "announcement" | "slider" | "metrics" | "contact"
+  const [activeTab, setActiveTab] = useState("slider"); // Default directly to slider/transformations for convenience
+  const [sliderSubTab, setSliderSubTab] = useState("projects"); // "projects" | "specs" | "hotspots" | "texts"
   const [config, setConfig] = useState(null);
+  const [activeProjectIndex, setActiveProjectIndex] = useState(0);
   const [activeHotspotIndex, setActiveHotspotIndex] = useState(0);
   const pinboardRef = useRef(null);
 
@@ -39,7 +44,83 @@ export default function LandingEditorPage() {
     try {
       const res = await settingsService.getLanding();
       if (res.success && res.config) {
-        setConfig(res.config);
+        // Garantizar que la estructura base de beforeAfter esté completa
+        const c = res.config;
+        if (!c.beforeAfter) c.beforeAfter = {};
+        if (!Array.isArray(c.beforeAfter.projects) || c.beforeAfter.projects.length === 0) {
+          c.beforeAfter.projects = [
+            {
+              id: "kw-wtl892",
+              name: "Kenworth T800",
+              plate: "WTL-892",
+              badge: "ACERO ESPEJO 304",
+              beforeImage: "/images/showroom/kenworth_before.jpg",
+              afterImage: "/images/showroom/kenworth_after.jpg",
+              magicLink: "/galeria/Kenworth-T800-Placa-WTL892",
+              summary: 'Bomper artesanal de 20", visera tipo espejo y doble corneta Hadley neumática.',
+            },
+            {
+              id: "mack-vision",
+              name: "Mack Vision Elite",
+              plate: "MKV-404",
+              badge: "CUSTOM BLACK & GOLD",
+              beforeImage: "/images/showroom/kenworth_before.jpg",
+              afterImage: "/images/showroom/mack_truck_custom.jpg",
+              magicLink: "/galeria/Kenworth-T800-Placa-WTL892",
+              summary: "Pintura tricapa negro profundo, visera aerodinámica e iluminación LED perimetral.",
+            },
+            {
+              id: "peterbilt-389",
+              name: "Peterbilt 389 Classic",
+              plate: "PET-389",
+              badge: "SHOW TRUCK AMERICANO",
+              beforeImage: "/images/showroom/kenworth_before.jpg",
+              afterImage: "/images/showroom/peterbilt_truck_custom.jpg",
+              magicLink: "/galeria/Kenworth-T800-Placa-WTL892",
+              summary: 'Trompa extendida clásica, chimeneas monstruo de 8" y visera estilo americano.',
+            },
+          ];
+        }
+        if (!Array.isArray(c.beforeAfter.specs) || c.beforeAfter.specs.length === 0) {
+          c.beforeAfter.specs = [
+            { icon: "⏱️", label: "Tiempo en Taller", value: "8 Días Hábiles" },
+            { icon: "🛡️", label: "Garantía Soldadura", value: "De por Vida (TIG)" },
+            { icon: "💎", label: "Acabado Principal", value: "Inox 304 Espejo" },
+            { icon: "⚡", label: "Nivel Modificación", value: "Stage 3 (Full Custom)" },
+          ];
+        }
+        if (!Array.isArray(c.beforeAfter.hotspots) || c.beforeAfter.hotspots.length === 0) {
+          c.beforeAfter.hotspots = [
+            {
+              id: "bumper",
+              tag: "BOMPER ARTESANAL",
+              title: 'Bomper de Acero Inoxidable de 20" con Luces LED & Soldadura TIG',
+              subtitle: "Corte láser de precisión con acabado tipo espejo y acoples de aire ocultos.",
+              image: "/images/showroom/detail_bumper_chrome.jpg",
+              x: 28,
+              y: 78,
+            },
+            {
+              id: "visera",
+              tag: "VISERA & CORNETAS",
+              title: "Visera Americana en Acero Espejo & Doble Corneta Hadley",
+              subtitle: "Acero inoxidable calidad 304 acompañada de cornetas Hadley neumáticas de 24V.",
+              image: "/images/showroom/detail_visera_cornetas.jpg",
+              x: 68,
+              y: 20,
+            },
+            {
+              id: "rines",
+              tag: "RINES & COPAS SPIKES",
+              title: "Rines Pulidos Alcoa, Spikes en Punta & Luces Ámbar de Bajo Chasis",
+              subtitle: "Tratamiento de pulido artesanal a espejo con tuercas cónicas de seguridad.",
+              image: "/images/showroom/detail_rines_spikes.jpg",
+              x: 48,
+              y: 74,
+            },
+          ];
+        }
+        setConfig(c);
       }
     } catch (err) {
       console.error("Error cargando configuración:", err);
@@ -53,6 +134,77 @@ export default function LandingEditorPage() {
     fetchConfig();
   }, []);
 
+  // --- Handlers para Gestión de Mulas (Proyectos Antes vs Después) ---
+  const handleAddProject = () => {
+    const currentProjects = config?.beforeAfter?.projects || [];
+    const newProject = {
+      id: `proj_${Date.now()}`,
+      name: `Nueva Mula #${currentProjects.length + 1}`,
+      plate: "MT-000",
+      badge: "ACERO ESPEJO 304",
+      beforeImage: "/images/showroom/kenworth_before.jpg",
+      afterImage: "/images/showroom/kenworth_after.jpg",
+      magicLink: "/galeria/Kenworth-T800-Placa-WTL892",
+      summary: "Modificación artesanal personalizada en acero inoxidable 304.",
+    };
+
+    const updated = [...currentProjects, newProject];
+    setConfig({
+      ...config,
+      beforeAfter: {
+        ...config.beforeAfter,
+        projects: updated,
+      },
+    });
+    setActiveProjectIndex(updated.length - 1);
+    showSuccessToast("¡Nueva mula agregada! Ahora configura sus fotos y datos.");
+  };
+
+  const handleDeleteProject = async (indexToDelete) => {
+    const currentProjects = config?.beforeAfter?.projects || [];
+    if (currentProjects.length <= 1) {
+      showErrorToast("Debes conservar al menos una mula en exhibición.");
+      return;
+    }
+
+    const confirmed = await showConfirmAlert(
+      "¿Eliminar esta mula?",
+      `Se eliminará "${currentProjects[indexToDelete]?.name}" del Showroom público.`
+    );
+    if (!confirmed) return;
+
+    const updated = currentProjects.filter((_, i) => i !== indexToDelete);
+    setConfig({
+      ...config,
+      beforeAfter: {
+        ...config.beforeAfter,
+        projects: updated,
+      },
+    });
+    setActiveProjectIndex(Math.max(0, indexToDelete - 1));
+    showSuccessToast("Mula removida del Showroom.");
+  };
+
+  const handleUpdateActiveProject = (field, value) => {
+    const currentProjects = config?.beforeAfter?.projects || [];
+    if (!currentProjects[activeProjectIndex]) return;
+
+    const updated = [...currentProjects];
+    updated[activeProjectIndex] = {
+      ...updated[activeProjectIndex],
+      [field]: value,
+    };
+
+    setConfig({
+      ...config,
+      beforeAfter: {
+        ...config.beforeAfter,
+        projects: updated,
+      },
+    });
+  };
+
+  // --- Handlers para Hotspots y Planos Detalle ---
   const handlePinboardClick = (e) => {
     if (!pinboardRef.current) return;
     const currentHotspots = config?.beforeAfter?.hotspots || [];
@@ -80,7 +232,7 @@ export default function LandingEditorPage() {
         hotspots: newHotspots,
       },
     });
-    showSuccessToast(`Punto #${targetIdx + 1} ubicado en (${pctX}%, ${pctY}%)`);
+    showSuccessToast(`Punto #${targetIdx + 1} posicionado en (${pctX}%, ${pctY}%)`);
   };
 
   const handleAddHotspot = () => {
@@ -103,7 +255,7 @@ export default function LandingEditorPage() {
       },
     });
     setActiveHotspotIndex(updated.length - 1);
-    showSuccessToast("Punto interactivo agregado. Haz clic en la foto para posicionarlo.");
+    showSuccessToast("Detalle agregado. Puedes subir su foto y posicionar el punto.");
   };
 
   const handleDeleteHotspot = (indexToDelete) => {
@@ -117,7 +269,7 @@ export default function LandingEditorPage() {
       },
     });
     setActiveHotspotIndex(Math.max(0, indexToDelete - 1));
-    showSuccessToast("Punto interactivo eliminado.");
+    showSuccessToast("Detalle eliminado.");
   };
 
   const handleSave = async () => {
@@ -128,86 +280,74 @@ export default function LandingEditorPage() {
       showSuccessToast("¡Página principal actualizada y en vivo en Firebase!");
     } catch (err) {
       console.error("Error guardando:", err);
-      showErrorToast("Error al guardar cambios");
+      showErrorToast("No se pudo guardar la configuración");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleReset = async () => {
-    const ok = await showConfirmAlert(
-      "¿Restaurar valores de fábrica?",
-      "Se restablecerán todos los textos, imágenes y métricas originales."
-    );
-    if (!ok) return;
-
-    try {
-      const res = await settingsService.resetLanding();
-      if (res.success && res.config) {
-        setConfig(res.config);
-        showSuccessToast("Configuración restablecida con éxito");
-      }
-    } catch (err) {
-      showErrorToast("Error al restablecer configuración");
-    }
-  };
-
-  if (loading || !config) {
+  if (loading) {
     return (
-      <div className="py-24 text-center text-slate-500">
+      <div className="py-20 text-center text-slate-500">
         <div className="inline-block w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p className="text-xs">Cargando editor visual desde Firebase...</p>
+        <p className="text-xs">Cargando editor CMS de Mellos Truck...</p>
       </div>
     );
   }
 
   const tabs = [
-    { id: "hero", label: "Portada / Hero", icon: Sparkles },
-    { id: "announcement", label: "Barra Anuncios", icon: Megaphone },
-    { id: "slider", label: "Antes vs Después", icon: SplitSquareVertical },
-    { id: "metrics", label: "Métricas", icon: BarChart3 },
-    { id: "contact", label: "WhatsApp & Redes", icon: Phone },
+    { id: "slider", label: "Antes vs Después (Showroom)", icon: SplitSquareVertical },
+    { id: "hero", label: "Portada (Hero)", icon: Sparkles },
+    { id: "announcement", label: "Barra Superior", icon: Megaphone },
+    { id: "metrics", label: "Métricas de Confianza", icon: BarChart3 },
+    { id: "contact", label: "Contacto & WhatsApp", icon: Phone },
   ];
 
+  const projects = config?.beforeAfter?.projects || [];
+  const currentProject = projects[activeProjectIndex] || projects[0] || {};
+  const specs = config?.beforeAfter?.specs || [];
+  const hotspots = config?.beforeAfter?.hotspots || [];
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* 1. Header del Editor */}
+    <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-12">
+      {/* 1. Header del CMS con Botón de Guardado */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">
             <Sliders className="w-4 h-4" />
-            <span>Sistema CMS de Contenidos en Tiempo Real</span>
+            <span>Gestor de Contenido Visual • CMS Mellos Truck</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             Editor de Portada & Showroom
           </h1>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Personaliza textos, fotos insignia, puntos interactivos y WhatsApp sin tocar código.
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Configura las transformaciones de antes/después, fotos de piezas, métricas y textos en tiempo real.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2">
           <button
-            onClick={handleReset}
-            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-carbon-900 text-slate-300 border border-white/10 hover:bg-carbon-800 transition-colors flex items-center gap-1.5"
-            title="Restablecer configuración de fábrica"
+            type="button"
+            onClick={fetchConfig}
+            className="p-2.5 rounded-xl bg-carbon-900 border border-white/10 text-slate-300 hover:text-white hover:bg-carbon-850 transition-colors"
+            title="Recargar desde base de datos"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Restablecer</span>
+            <RotateCcw className="w-4 h-4" />
           </button>
 
           <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 disabled:opacity-50 transition-all"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-lg shadow-amber-500/20 hover:brightness-110 disabled:opacity-50 transition-all"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? "Guardando..." : "Guardar en Vivo"}</span>
+            <span>{saving ? "Guardando en Firebase..." : "Guardar Cambios en Vivo"}</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Pestañas de Navegación del CMS */}
+      {/* 2. Pestañas Principales del CMS */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-white/5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -228,9 +368,578 @@ export default function LandingEditorPage() {
         })}
       </div>
 
-      {/* 3. Contenido de las Pestañas */}
+      {/* 3. CONTENIDO: TAB 1 - TRANSFORMACIONES ANTES VS DESPUÉS (MÚLTIPLES MULAS, MÉTRICAS Y PLANOS DETALLE) */}
+      {activeTab === "slider" && (
+        <div className="space-y-6">
+          {/* Sub-navegación del Módulo de Transformaciones */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-carbon-900/90 rounded-2xl border border-white/10">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSliderSubTab("projects")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  sliderSubTab === "projects"
+                    ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Truck className="w-3.5 h-3.5" />
+                <span>1. Mulas en Exhibición ({projects.length})</span>
+              </button>
 
-      {/* TAB 1: HERO / PORTADA */}
+              <button
+                type="button"
+                onClick={() => setSliderSubTab("specs")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  sliderSubTab === "specs"
+                    ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>2. Las 4 Métricas de Taller</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSliderSubTab("hotspots")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  sliderSubTab === "hotspots"
+                    ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>3. Planos Detalle / Piezas ({hotspots.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSliderSubTab("texts")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  sliderSubTab === "texts"
+                    ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>4. Textos de Encabezado</span>
+              </button>
+            </div>
+
+            <span className="text-[11px] font-mono text-amber-400/90 px-3 py-1 rounded-lg bg-carbon-950 border border-amber-500/20 hidden sm:inline-block">
+              Todo configurable en vivo
+            </span>
+          </div>
+
+          {/* SUB-SECCIÓN 1: MULAS EN EXHIBICIÓN (ANTES Y DESPUÉS ILIMITADOS) */}
+          {sliderSubTab === "projects" && (
+            <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-amber-500" />
+                    <span>Mulas en Exhibición (Antes vs. Después)</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Agrega tantas mulas como desees. Cada una tendrá su comparador interactivo, fotos y datos.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddProject}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 transition-all flex items-center gap-1.5 shadow-md shadow-amber-500/20 self-start sm:self-auto"
+                >
+                  <Plus className="w-4 h-4 stroke-[3]" />
+                  <span>+ Agregar Nueva Mula</span>
+                </button>
+              </div>
+
+              {/* Selector Horizontal de Mulas */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                {projects.map((proj, idx) => (
+                  <button
+                    key={proj.id || idx}
+                    type="button"
+                    onClick={() => setActiveProjectIndex(idx)}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
+                      activeProjectIndex === idx
+                        ? "bg-amber-500 text-carbon-950 shadow-lg shadow-amber-500/20 ring-2 ring-amber-400"
+                        : "bg-carbon-900 text-slate-300 border border-white/10 hover:border-amber-500/40"
+                    }`}
+                  >
+                    <span>{proj.name || `Mula #${idx + 1}`}</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30">
+                      {proj.plate || "S/P"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Formulario de la Mula Activa */}
+              {currentProject && (
+                <div className="p-5 rounded-2xl bg-carbon-950/70 border border-white/10 space-y-5">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+                        Editando Mula #{activeProjectIndex + 1}:
+                      </span>
+                      <span className="text-sm font-bold text-white">{currentProject.name}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProject(activeProjectIndex)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 flex items-center gap-1.5 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar Esta Mula</span>
+                    </button>
+                  </div>
+
+                  {/* Datos Básicos */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        Nombre de la Mula / Modelo
+                      </label>
+                      <input
+                        type="text"
+                        value={currentProject.name || ""}
+                        onChange={(e) => handleUpdateActiveProject("name", e.target.value)}
+                        placeholder="Ej: Kenworth T800 Aerocab"
+                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        Placa / Identificador
+                      </label>
+                      <input
+                        type="text"
+                        value={currentProject.plate || ""}
+                        onChange={(e) => handleUpdateActiveProject("plate", e.target.value)}
+                        placeholder="Ej: WTL-892"
+                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50 font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        Insignia / Badge
+                      </label>
+                      <input
+                        type="text"
+                        value={currentProject.badge || ""}
+                        onChange={(e) => handleUpdateActiveProject("badge", e.target.value)}
+                        placeholder="Ej: ACERO ESPEJO 304"
+                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50 uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Resumen del Trabajo Realizado
+                    </label>
+                    <textarea
+                      rows="2"
+                      value={currentProject.summary || ""}
+                      onChange={(e) => handleUpdateActiveProject("summary", e.target.value)}
+                      placeholder='Ej: Bomper artesanal de 20", visera tipo espejo, chimeneas monstruo de 8" y rines pulidos Alcoa...'
+                      className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
+                    ></textarea>
+                  </div>
+
+                  {/* Subida de Imágenes Antes vs Después */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div className="p-4 rounded-xl bg-carbon-900 border border-white/10 space-y-2">
+                      <ImageUploader
+                        label="Foto del ANTES (Llegada al taller)"
+                        value={currentProject.beforeImage || ""}
+                        onChange={(url) => handleUpdateActiveProject("beforeImage", url)}
+                        category="showroom"
+                        mockupTitle={currentProject.name || "Llegada al Taller"}
+                        mockupBadge="ANTES (ORIGINAL)"
+                        mockupSubtitle="Estado de ingreso previo a pailería y lujos"
+                      />
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-carbon-900 border border-amber-500/20 space-y-2">
+                      <ImageUploader
+                        label="Foto del DESPUÉS (Mellos Truck Pro)"
+                        value={currentProject.afterImage || ""}
+                        onChange={(url) => handleUpdateActiveProject("afterImage", url)}
+                        category="showroom"
+                        mockupTitle={currentProject.name || "Entrega Final"}
+                        mockupBadge="DESPUÉS (MELLOS PRO)"
+                        mockupSubtitle="Acabado espejo en acero inoxidable 304"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Previsualización del Slider en Vivo */}
+                  {currentProject.beforeImage && currentProject.afterImage && (
+                    <div className="p-4 rounded-2xl bg-carbon-900 border border-amber-500/30 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-amber-400 uppercase tracking-wide flex items-center gap-1.5">
+                          <Eye className="w-4 h-4" />
+                          Previsualización en Vivo del Slider (Cómo lo verá el cliente)
+                        </span>
+                        <span className="text-[10px] text-slate-400">Arrastra para probar</span>
+                      </div>
+                      <div className="rounded-xl overflow-hidden border border-white/10">
+                        <BeforeAfterSlider
+                          beforeImage={currentProject.beforeImage}
+                          afterImage={currentProject.afterImage}
+                          beforeLabel="ANTES (Llegada al taller)"
+                          afterLabel="DESPUÉS (Mellos Truck)"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SUB-SECCIÓN 2: LAS 4 MÉTRICAS DE TALLER (SPECS) */}
+          {sliderSubTab === "specs" && (
+            <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-400" />
+                  <span>Las 4 Métricas de Taller (Especificaciones de Obra)</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Estas son las 4 cajitas que aparecen debajo del slider en la portada y en los Showrooms 4K.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                {specs.map((item, idx) => (
+                  <div key={idx} className="p-4 rounded-2xl bg-carbon-950 border border-white/10 space-y-3 shadow-lg">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                      <span className="text-xs font-black text-amber-400 uppercase">Caja #{idx + 1}</span>
+                      <input
+                        type="text"
+                        value={item.icon || "⏱️"}
+                        onChange={(e) => {
+                          const next = [...specs];
+                          next[idx] = { ...next[idx], icon: e.target.value };
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, specs: next },
+                          });
+                        }}
+                        className="w-10 text-center px-1 py-1 rounded bg-carbon-900 border border-white/10 text-sm focus:outline-none"
+                        title="Emoji o ícono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">Título de la Métrica</label>
+                      <input
+                        type="text"
+                        value={item.label || ""}
+                        onChange={(e) => {
+                          const next = [...specs];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, specs: next },
+                          });
+                        }}
+                        placeholder="Ej: Tiempo en Taller"
+                        className="w-full px-3 py-1.5 rounded-lg bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">Valor Destacado</label>
+                      <input
+                        type="text"
+                        value={item.value || ""}
+                        onChange={(e) => {
+                          const next = [...specs];
+                          next[idx] = { ...next[idx], value: e.target.value };
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, specs: next },
+                          });
+                        }}
+                        placeholder="Ej: 8 Días Hábiles"
+                        className="w-full px-3 py-1.5 rounded-lg bg-carbon-900 border border-amber-500/30 text-xs font-bold text-amber-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Vista previa de cómo lucen las 4 cajas */}
+              <div className="p-4 rounded-xl bg-carbon-900/80 border border-white/5 space-y-2">
+                <span className="text-[11px] font-semibold text-slate-400">Previsualización de las 4 Cajas:</span>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {specs.map((item, idx) => (
+                    <div key={idx} className="p-3.5 rounded-xl bg-carbon-950 border border-white/10 flex items-center gap-3">
+                      <span className="text-xl">{item.icon}</span>
+                      <div className="truncate">
+                        <span className="text-[10px] text-slate-400 block truncate">{item.label}</span>
+                        <strong className="text-xs text-white font-bold block truncate">{item.value}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-SECCIÓN 3: PLANOS DETALLE / PIEZAS INSTALADAS */}
+          {sliderSubTab === "hotspots" && (
+            <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-amber-400" />
+                    <span>Planos Detalle: Piezas & Lujos Instalados</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Estas son las tarjetas con fotos de piezas (Bomper, Visera, Rines) que aparecen bajo las 4 métricas.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddHotspot}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 transition-all flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                  <span>+ Añadir Nueva Pieza</span>
+                </button>
+              </div>
+
+              {/* Selector de Detalle */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {hotspots.map((spot, idx) => (
+                  <button
+                    key={spot.id || idx}
+                    type="button"
+                    onClick={() => setActiveHotspotIndex(idx)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      activeHotspotIndex === idx
+                        ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
+                        : "bg-carbon-900 text-slate-300 border border-white/10"
+                    }`}
+                  >
+                    <span>#{idx + 1}: {spot.tag || "Pieza"}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Formulario del Detalle Activo */}
+              {hotspots[activeHotspotIndex] && (
+                <div className="p-5 rounded-2xl bg-carbon-950 border border-white/10 space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span className="text-xs font-black uppercase text-amber-400">
+                      Editando Pieza #{activeHotspotIndex + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHotspot(activeHotspotIndex)}
+                      className="text-xs text-red-400 hover:underline flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar esta pieza</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Insignia / Etiqueta (Badge)</label>
+                      <input
+                        type="text"
+                        value={hotspots[activeHotspotIndex].tag || ""}
+                        onChange={(e) => {
+                          const spots = [...hotspots];
+                          spots[activeHotspotIndex].tag = e.target.value;
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
+                          });
+                        }}
+                        placeholder='Ej: BOMPER ARTESANAL'
+                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">Título de la Pieza</label>
+                      <input
+                        type="text"
+                        value={hotspots[activeHotspotIndex].title || ""}
+                        onChange={(e) => {
+                          const spots = [...hotspots];
+                          spots[activeHotspotIndex].title = e.target.value;
+                          setConfig({
+                            ...config,
+                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
+                          });
+                        }}
+                        placeholder='Ej: Bomper de Acero Inoxidable de 20" con Luces LED'
+                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Descripción / Especificación Técnica</label>
+                    <input
+                      type="text"
+                      value={hotspots[activeHotspotIndex].subtitle || ""}
+                      onChange={(e) => {
+                        const spots = [...hotspots];
+                        spots[activeHotspotIndex].subtitle = e.target.value;
+                        setConfig({
+                          ...config,
+                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
+                        });
+                      }}
+                      placeholder="Ej: Corte láser de precisión con acabado tipo espejo y acoples de aire ocultos."
+                      className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Foto de la Pieza con ImageUploader */}
+                  <div>
+                    <ImageUploader
+                      label="Fotografía en Primer Plano (Macro de la Pieza)"
+                      value={hotspots[activeHotspotIndex].image || ""}
+                      onChange={(url) => {
+                        const spots = [...hotspots];
+                        spots[activeHotspotIndex].image = url;
+                        setConfig({
+                          ...config,
+                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
+                        });
+                      }}
+                      category="catalog"
+                      mockupTitle={hotspots[activeHotspotIndex].title || "Pieza en Acero 304"}
+                      mockupBadge={hotspots[activeHotspotIndex].tag || "PLANO DETALLE"}
+                      mockupSubtitle={hotspots[activeHotspotIndex].subtitle || "Acabado artesanal"}
+                    />
+                  </div>
+
+                  {/* Pinboard Opcional para Ubicación en la Mula */}
+                  <div className="pt-3 border-t border-white/10 space-y-2">
+                    <span className="text-xs font-semibold text-slate-300 block">
+                      Ubicación del Punto Interactivo en la Mula (Haz clic sobre la foto para moverlo):
+                    </span>
+                    <div
+                      ref={pinboardRef}
+                      onClick={handlePinboardClick}
+                      className="relative max-w-xl mx-auto rounded-2xl overflow-hidden cursor-crosshair border border-white/20 select-none bg-carbon-900"
+                    >
+                      <img
+                        src={currentProject?.afterImage || "/images/showroom/kenworth_after.jpg"}
+                        alt="Pinboard"
+                        className="w-full h-auto object-cover pointer-events-none"
+                      />
+                      {hotspots.map((spot, idx) => (
+                        <div
+                          key={spot.id || idx}
+                          style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                          className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-transform ${
+                            activeHotspotIndex === idx
+                              ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/40 scale-125 z-20"
+                              : "bg-carbon-950 text-white border border-white/30 z-10"
+                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHotspotIndex(idx);
+                          }}
+                          title={spot.title}
+                        >
+                          {idx + 1}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SUB-SECCIÓN 4: TEXTOS Y TÍTULOS DEL SHOWROOM */}
+          {sliderSubTab === "texts" && (
+            <div className="glass-card p-6 rounded-2xl space-y-5 border border-white/10">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-amber-400" />
+                <span>Textos del Encabezado del Showroom</span>
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Subtítulo Superior (Badge)
+                  </label>
+                  <input
+                    type="text"
+                    value={config.beforeAfter?.subheading || ""}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        beforeAfter: { ...config.beforeAfter, subheading: e.target.value },
+                      })
+                    }
+                    placeholder="Ej: EL CAMBIO HABLA POR SÍ SOLO"
+                    className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Título Principal
+                  </label>
+                  <input
+                    type="text"
+                    value={config.beforeAfter?.title || ""}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        beforeAfter: { ...config.beforeAfter, title: e.target.value },
+                      })
+                    }
+                    placeholder="Ej: Estudio Cinemático de Transformaciones: Antes vs. Después"
+                    className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Descripción Detallada
+                </label>
+                <textarea
+                  rows="3"
+                  value={config.beforeAfter?.description || ""}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      beforeAfter: { ...config.beforeAfter, description: e.target.value },
+                    })
+                  }
+                  placeholder="Explora la transformación artesanal en alta definición: compara el estado de llegada..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
+                ></textarea>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: HERO / PORTADA */}
       {activeTab === "hero" && (
         <div className="glass-card p-6 rounded-2xl space-y-5 border border-white/10">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -243,7 +952,7 @@ export default function LandingEditorPage() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Insignia Superior (Badge)</label>
               <input
                 type="text"
-                value={config.hero.badgeText || ""}
+                value={config.hero?.badgeText || ""}
                 onChange={(e) =>
                   setConfig({
                     ...config,
@@ -257,7 +966,7 @@ export default function LandingEditorPage() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Titular de Gran Impacto (H1)</label>
               <input
                 type="text"
-                value={config.hero.headline || ""}
+                value={config.hero?.headline || ""}
                 onChange={(e) =>
                   setConfig({
                     ...config,
@@ -272,8 +981,8 @@ export default function LandingEditorPage() {
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">Subtítulo Descriptivo</label>
             <textarea
-              rows="3"
-              value={config.hero.subtitle || ""}
+              rows="2"
+              value={config.hero?.subtitle || ""}
               onChange={(e) =>
                 setConfig({
                   ...config,
@@ -284,75 +993,38 @@ export default function LandingEditorPage() {
             ></textarea>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Mula Insignia de Portada</label>
-              <ImageUploader
-                value={config.hero.featuredTruck?.imageUrl || ""}
-                onChange={(url) =>
-                  setConfig({
-                    ...config,
-                    hero: {
-                      ...config.hero,
-                      featuredTruck: { ...config.hero.featuredTruck, imageUrl: url },
-                    },
-                  })
-                }
-                category="hero"
-              />
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Título de la Mula Destacada</label>
-                <input
-                  type="text"
-                  value={config.hero.featuredTruck?.title || ""}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      hero: {
-                        ...config.hero,
-                        featuredTruck: { ...config.hero.featuredTruck, title: e.target.value },
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Especificaciones de la Mula</label>
-                <input
-                  type="text"
-                  value={config.hero.featuredTruck?.specs || ""}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      hero: {
-                        ...config.hero,
-                        featuredTruck: { ...config.hero.featuredTruck, specs: e.target.value },
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500/50"
-                />
-              </div>
-            </div>
+          <div className="pt-2 border-t border-white/5">
+            <ImageUploader
+              label="Mula Insignia del Hero"
+              value={config.hero?.featuredTruck?.imageUrl || ""}
+              onChange={(url) =>
+                setConfig({
+                  ...config,
+                  hero: {
+                    ...config.hero,
+                    featuredTruck: { ...config.hero?.featuredTruck, imageUrl: url },
+                  },
+                })
+              }
+              category="showroom"
+              mockupTitle="Mula Insignia Portada"
+            />
           </div>
         </div>
       )}
 
-      {/* TAB 2: BARRA DE ANUNCIOS */}
+      {/* TAB 3: ANUNCIOS */}
       {activeTab === "announcement" && (
         <div className="glass-card p-6 rounded-2xl space-y-5 border border-white/10">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Megaphone className="w-4 h-4 text-amber-400" />
-              <span>Barra Superior de Notificaciones Promocionales</span>
+              <span>Barra de Anuncios Superior</span>
             </h3>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold">
+            <label className="flex items-center gap-2 cursor-pointer text-xs">
               <input
                 type="checkbox"
-                checked={config.announcementBar?.enabled ?? true}
+                checked={config.announcementBar?.enabled || false}
                 onChange={(e) =>
                   setConfig({
                     ...config,
@@ -413,163 +1085,7 @@ export default function LandingEditorPage() {
         </div>
       )}
 
-      {/* TAB 3: ANTES VS DESPUÉS & HOTSPOTS INTERACTIVOS */}
-      {activeTab === "slider" && (
-        <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
-            <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <SplitSquareVertical className="w-4 h-4 text-amber-400" />
-                <span>Puntos Interactivos (Hotspots) en la Mula</span>
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Haz clic directamente en la foto para fijar la ubicación del accesorio (Bomper, Visera, Rines).
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddHotspot}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-carbon-950 transition-all flex items-center gap-1.5 self-start sm:self-auto"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Añadir Punto</span>
-            </button>
-          </div>
-
-          {/* Tablero Visual (Pinboard Interactivo) */}
-          <div className="space-y-2">
-            <span className="text-xs font-semibold text-slate-300">
-              Pinboard Interactivo: Haz clic sobre la mula para ubicar el punto seleccionado
-            </span>
-            <div
-              ref={pinboardRef}
-              onClick={handlePinboardClick}
-              className="relative max-w-2xl mx-auto rounded-2xl overflow-hidden cursor-crosshair border border-white/20 select-none bg-carbon-950"
-            >
-              <img
-                src={config.beforeAfter?.afterImage || "/images/showroom/kenworth_after.jpg"}
-                alt="Pinboard"
-                className="w-full h-auto object-cover pointer-events-none"
-              />
-              {/* Render de los Puntos */}
-              {(config.beforeAfter?.hotspots || []).map((spot, idx) => (
-                <div
-                  key={spot.id || idx}
-                  style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-transform ${
-                    activeHotspotIndex === idx
-                      ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/40 scale-125 z-20"
-                      : "bg-carbon-950 text-white border border-white/30 z-10"
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveHotspotIndex(idx);
-                  }}
-                  title={spot.title}
-                >
-                  {idx + 1}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Selector de Punto a Editar */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {(config.beforeAfter?.hotspots || []).map((spot, idx) => (
-                <button
-                  key={spot.id || idx}
-                  type="button"
-                  onClick={() => setActiveHotspotIndex(idx)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    activeHotspotIndex === idx
-                      ? "bg-amber-500 text-carbon-950"
-                      : "bg-carbon-900 text-slate-300 border border-white/10"
-                  }`}
-                >
-                  <span>Punto #{idx + 1}: {spot.tag || "Accesorio"}</span>
-                  <span className="text-[10px] opacity-75 font-mono">({spot.x}%, {spot.y}%)</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Formulario del Punto Activo */}
-            {config.beforeAfter?.hotspots && config.beforeAfter.hotspots[activeHotspotIndex] && (
-              <div className="p-4 rounded-xl bg-carbon-900/80 border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-amber-400">
-                    Editando Punto #{activeHotspotIndex + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteHotspot(activeHotspotIndex)}
-                    className="text-xs text-red-400 hover:underline flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Eliminar este punto</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Etiqueta (Badge)</label>
-                    <input
-                      type="text"
-                      value={config.beforeAfter.hotspots[activeHotspotIndex].tag || ""}
-                      onChange={(e) => {
-                        const spots = [...config.beforeAfter.hotspots];
-                        spots[activeHotspotIndex].tag = e.target.value;
-                        setConfig({
-                          ...config,
-                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                        });
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Título de la Pieza</label>
-                    <input
-                      type="text"
-                      value={config.beforeAfter.hotspots[activeHotspotIndex].title || ""}
-                      onChange={(e) => {
-                        const spots = [...config.beforeAfter.hotspots];
-                        spots[activeHotspotIndex].title = e.target.value;
-                        setConfig({
-                          ...config,
-                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                        });
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Descripción / Calibre</label>
-                  <input
-                    type="text"
-                    value={config.beforeAfter.hotspots[activeHotspotIndex].subtitle || ""}
-                    onChange={(e) => {
-                      const spots = [...config.beforeAfter.hotspots];
-                      spots[activeHotspotIndex].subtitle = e.target.value;
-                      setConfig({
-                        ...config,
-                        beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                      });
-                    }}
-                    className="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-white/10 text-xs text-white focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: MÉTRICAS */}
+      {/* TAB 4: MÉTRICAS DE CONFIANZA */}
       {activeTab === "metrics" && (
         <div className="glass-card p-6 rounded-2xl space-y-5 border border-white/10">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
