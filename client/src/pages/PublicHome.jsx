@@ -228,9 +228,9 @@ export default function PublicHome() {
 
   return (
     <div className="min-h-screen bg-carbon-950 text-slate-100 selection:bg-amber-500 selection:text-carbon-950">
-      {/* 0. Barra Superior de Anuncios */}
+      {/* 0. Barra Superior de Anuncios (se desplaza con el scroll natural) */}
       {config.announcementBar?.enabled && !announcementDismissed && (
-        <aside className="bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-carbon-950 px-4 py-2 text-xs font-bold flex items-center justify-between sticky top-0 z-50 shadow-md">
+        <aside className="bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-carbon-950 px-4 py-2 text-xs font-bold flex items-center justify-between relative z-30 shadow-sm">
           <div className="max-w-7xl mx-auto flex-1 flex items-center justify-center gap-2 sm:gap-4 flex-wrap text-center">
             <span className="px-2 py-0.5 rounded bg-carbon-950 text-amber-400 text-[10px] font-black uppercase tracking-wider">
               {config.announcementBar.badgeText || "AVISO"}
@@ -239,7 +239,7 @@ export default function PublicHome() {
             {config.announcementBar.buttonText && (
               <button
                 onClick={() => handleOpenQuote()}
-                className="underline hover:opacity-80 transition-opacity ml-1"
+                className="underline hover:opacity-80 transition-opacity ml-1 cursor-pointer"
               >
                 {config.announcementBar.buttonText}
               </button>
@@ -247,7 +247,7 @@ export default function PublicHome() {
           </div>
           <button
             onClick={() => setAnnouncementDismissed(true)}
-            className="p-1 hover:bg-black/10 rounded"
+            className="p-1 hover:bg-black/10 rounded cursor-pointer"
             aria-label="Cerrar aviso"
           >
             <X className="w-4 h-4" />
@@ -255,8 +255,8 @@ export default function PublicHome() {
         </aside>
       )}
 
-      {/* 1. Header Principal Glassmorphic */}
-      <header className="sticky top-0 z-40 bg-carbon-950/85 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3.5">
+      {/* 1. Header Principal Glassmorphic: Fijo y pegado arriba en todo momento */}
+      <header className="sticky top-0 z-50 bg-carbon-950/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-3.5 shadow-xl transition-all">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-3 group">
