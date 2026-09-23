@@ -8,13 +8,13 @@ import {
   updateProfile,
   signOut,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(() => {
     return localStorage.getItem("mello_user_role") || "admin";
   });
@@ -34,15 +34,18 @@ export function AuthProvider({ children }) {
     try {
       const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
         if (currentUser) {
-          try {
-            const token = await currentUser.getIdToken();
-            localStorage.setItem("token", token);
-          } catch (_) {}
-        } else {
-          // Si no hay usuario y no es dev-mock, limpiar token
-          const currentToken = localStorage.getItem("token");
-          if (currentToken && !currentToken.startsWith("dev-mock-")) {
-            localStorage.removeItem("token");
+          if (db) {
+            try {
+              const userDocRef = doc(db, "users", currentUser.uid);
+              const userSnap = await getDoc(userDocRef);
+              if (userSnap.exists() && userSnap.data()?.role) {
+                const assignedRole = userSnap.data().role;
+                setRole(assignedRole);
+                localStorage.setItem("mello_user_role", assignedRole);
+              }
+            } catch (err) {
+              console.warn("Could not retrieve user role from Firestore:", err.message);
+            }
           }
         }
         setUser(currentUser);
@@ -50,18 +53,21 @@ export function AuthProvider({ children }) {
       });
       return () => unsubscribe();
     } catch (err) {
-      console.warn("Firebase Auth no disponible en este entorno:", err.message);
+      console.warn("Firebase Auth not available in this environment:", err.message);
       setLoading(false);
     }
   }, []);
 
   const login = async (email, password) => {
     if (!auth) {
-      // Mock de autenticación para modo desarrollo sin Firebase
+      // Local development fallback without active Firebase instance
       if (email === "admin@mellostrucks.com" && password === "123456789") {
-        const mockUser = { email, displayName: "Administrador Mellos Truck" };
+        const mockUser = {
+          uid: "dev-mock-admin-uid",
+          email,
+          displayName: "Administrador Mellos Truck",
+        };
         setUser(mockUser);
-        localStorage.setItem("token", "dev-mock-token-mellostruck");
         return mockUser;
       }
       throw new Error("Credenciales inválidas en modo local.");
@@ -69,20 +75,16 @@ export function AuthProvider({ children }) {
 
     try {
       const credentials = await signInWithEmailAndPassword(auth, email, password);
-      const token = await credentials.user.getIdToken();
-      localStorage.setItem("token", token);
       setUser(credentials.user);
       return credentials.user;
     } catch (firebaseErr) {
-      // Si el usuario admin demo aún no existe en Firebase Auth, intentar auto-aprovisionarlo
+      // Auto-provision demo admin if first time access
       if (
         (firebaseErr.code === "auth/user-not-found" || firebaseErr.code === "auth/invalid-credential") &&
         email === "admin@mellostrucks.com"
       ) {
         try {
           const created = await createUserWithEmailAndPassword(auth, email, password);
-          const token = await created.user.getIdToken();
-          localStorage.setItem("token", token);
           setUser(created.user);
           return created.user;
         } catch (createErr) {
@@ -115,13 +117,13 @@ export function AuthProvider({ children }) {
   const register = async (email, password, displayName, assignedRole = "admin") => {
     if (!auth) {
       const mockUser = {
+        uid: "dev-mock-user-" + Date.now(),
         email,
         displayName: displayName || "Usuario Mellos Truck",
       };
       setUser(mockUser);
       setRole(assignedRole);
       localStorage.setItem("mello_user_role", assignedRole);
-      localStorage.setItem("token", "dev-mock-token-" + Date.now());
       return mockUser;
     }
 
@@ -143,14 +145,12 @@ export function AuthProvider({ children }) {
             createdAt: new Date().toISOString(),
           }, { merge: true });
         } catch (dbErr) {
-          console.warn("No se pudo escribir en colección users:", dbErr);
+          console.warn("Could not write to users collection:", dbErr);
         }
       }
 
       setRole(assignedRole);
       localStorage.setItem("mello_user_role", assignedRole);
-      const token = await credentials.user.getIdToken();
-      localStorage.setItem("token", token);
       setUser({ ...credentials.user, displayName });
       return credentials.user;
     } catch (err) {
@@ -190,11 +190,10 @@ export function AuthProvider({ children }) {
     if (auth) {
       try {
         await signOut(auth);
-      } catch (e) {
-        console.warn(e);
+      } catch (err) {
+        console.warn("Error signing out:", err);
       }
     }
-    localStorage.removeItem("token");
     setUser(null);
   };
 

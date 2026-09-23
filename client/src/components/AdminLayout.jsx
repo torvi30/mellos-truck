@@ -287,7 +287,7 @@ export default function AdminLayout() {
             MT
           </div>
           <div>
-            <div className="font-extrabold text-sm tracking-wider text-white">
+            <div className="font-extrabold text-sm tracking-wider text-white font-display">
               MELLOS <span className="text-amber-400">TRUCK</span>
             </div>
             <div className="text-[10px] font-bold text-amber-500 tracking-wide uppercase">
@@ -381,7 +381,7 @@ export default function AdminLayout() {
             </div>
             {!sidebarCollapsed && (
               <div className="truncate">
-                <h2 className="font-extrabold text-base tracking-wider text-white leading-tight">
+                <h2 className="font-extrabold text-base tracking-wider text-white leading-tight font-display">
                   MELLOS <span className="text-amber-400">TRUCK</span>
                 </h2>
                 <p className="text-[10px] font-bold text-amber-500 tracking-wider uppercase">

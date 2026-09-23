@@ -41,8 +41,18 @@ export default {
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",
-          "Roboto",
           "sans-serif",
+        ],
+        display: [
+          "Outfit",
+          "Inter",
+          "-apple-system",
+          "sans-serif",
+        ],
+        mono: [
+          "Inter",
+          "ui-monospace",
+          "monospace",
         ],
       },
       boxShadow: {

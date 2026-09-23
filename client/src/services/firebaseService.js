@@ -987,14 +987,32 @@ export const workOrdersService = {
     }
 
     const mapped = orders.map((o) => {
-      const repuestos = (o.items || []).reduce(
+      const partsCost = (o.items || []).reduce(
         (acc, item) => acc + (parseFloat(item.subtotal) || 0),
         0
       );
+      const laborCost = parseFloat(o.costo_mano_obra || o.laborCost || 0);
+      const totalCost = laborCost + partsCost;
       return {
         ...o,
-        costo_repuestos: repuestos,
-        costo_total: (parseFloat(o.costo_mano_obra) || 0) + repuestos,
+        // Canonical English properties
+        customerName: o.cliente || o.customerName || "",
+        client: o.cliente || o.customerName || "",
+        phone: o.telefono || o.phone || "",
+        plate: o.placa || o.plate || "",
+        brand: o.marca || o.brand || "",
+        modelLine: o.linea || o.modelLine || o.line || "",
+        line: o.linea || o.modelLine || o.line || "",
+        description: o.descripcion || o.description || "",
+        status: o.estado || o.status || "Ingreso",
+        laborCost,
+        partsCost,
+        totalCost,
+        entryDate: o.fecha_ingreso || o.entryDate || o.created_at,
+        estimatedDate: o.fecha_estimada || o.estimatedDate,
+        // Backward-compatible legacy properties
+        costo_repuestos: partsCost,
+        costo_total: totalCost,
         magicUrl: o.slug ? `/galeria/${o.slug}` : null,
       };
     });
@@ -1003,26 +1021,46 @@ export const workOrdersService = {
   },
 
   async create(data) {
-    const cleanPlate = (data.placa || "").toUpperCase().trim();
+    const cleanPlate = (data.plate || data.placa || "").toUpperCase().trim();
+    const customer = data.customerName || data.cliente || "Cliente Particular";
+    const phone = data.phone || data.telefono || "";
+    const brand = data.brand || data.marca || "Kenworth";
+    const modelLine = data.modelLine || data.linea || data.line || "";
+    const color = data.color || "No especificado";
+    const description = data.description || data.descripcion || "Ingreso a taller para adecuación y personalización artesanal.";
+    const laborCost = parseFloat(data.laborCost || data.costo_mano_obra || 0);
+
     const newOrder = {
-      cliente: data.cliente || "Cliente Particular",
-      telefono: data.telefono || "",
+      cliente: customer,
+      customerName: customer,
+      telefono: phone,
+      phone: phone,
       placa: cleanPlate,
-      marca: data.marca || "Kenworth",
-      linea: data.linea || "",
-      color: data.color || "No especificado",
-      descripcion: data.descripcion || "Ingreso a taller para adecuación y personalización artesanal.",
+      plate: cleanPlate,
+      marca: brand,
+      brand: brand,
+      linea: modelLine,
+      line: modelLine,
+      color,
+      descripcion: description,
+      description: description,
       estado: "Ingreso",
+      status: "Ingreso",
       slug: null,
       magic_token: null,
       before_url: data.before_url || "/images/showroom/kenworth_before.jpg",
       after_url: data.after_url || null,
       fecha_ingreso: new Date().toISOString(),
-      fecha_estimada: data.fecha_estimada || new Date(Date.now() + 7 * 86400000).toISOString(),
-      costo_mano_obra: parseFloat(data.costo_mano_obra) || 0,
+      created_at: new Date().toISOString(),
+      fecha_estimada: data.estimatedDate || data.fecha_estimada || new Date(Date.now() + 7 * 86400000).toISOString(),
+      costo_mano_obra: laborCost,
+      laborCost,
       costo_repuestos: 0,
-      costo_total: parseFloat(data.costo_mano_obra) || 0,
+      partsCost: 0,
+      costo_total: laborCost,
+      totalCost: laborCost,
       archivado: false,
+      isArchived: false,
       items: [],
     };
 
@@ -1259,16 +1297,33 @@ export const workOrdersService = {
 
 export const quotesService = {
   async getAll() {
+    let quotes = [];
     if (isConfigured && db) {
       try {
         const snap = await getDocs(collection(db, "quotes"));
-        const quotes = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-        return quotes;
+        quotes = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       } catch (err) {
         console.warn("Fallo quotes Firestore:", err.message);
+        quotes = getLocalCollection("quotes", INITIAL_QUOTES);
       }
+    } else {
+      quotes = getLocalCollection("quotes", INITIAL_QUOTES);
     }
-    return getLocalCollection("quotes", INITIAL_QUOTES);
+
+    return quotes.map((q) => ({
+      ...q,
+      clientName: q.cliente || q.nombre || q.clientName || "",
+      phone: q.telefono || q.phone || "",
+      brand: q.marca || q.brand || "",
+      line: q.linea || q.line || "",
+      modelLine: q.linea || q.line || "",
+      plate: q.placa || q.plate || "",
+      notes: q.notas || q.notes || "",
+      status: q.status || q.estado || "nueva",
+      total: parseFloat(q.total || q.totalAmount || 0),
+      totalAmount: parseFloat(q.total || q.totalAmount || 0),
+      createdAt: q.created_at || q.createdAt || new Date().toISOString(),
+    }));
   },
 
   async create(data) {

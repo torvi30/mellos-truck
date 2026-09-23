@@ -395,7 +395,7 @@ export default function PublicHome() {
                 <span>{config.hero.badgeText || "LÍDERES EN MODIFICACIÓN DE PESADOS"}</span>
               </div>
 
-              <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight leading-[1.1]">
+              <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight leading-[1.1] font-display">
                 {config.hero.headline || "POTENCIA, ACERO & PRESENCIA PARA TU MULA"}
               </h1>
 

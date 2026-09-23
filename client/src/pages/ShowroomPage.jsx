@@ -130,7 +130,7 @@ export default function ShowroomPage() {
             <span>Showroom Oficial Mellos Truck</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight font-display">
             {workOrder?.brand} {workOrder?.line}
           </h1>
 
