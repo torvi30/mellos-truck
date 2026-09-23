@@ -206,6 +206,11 @@ export default function PublicHome() {
   }
 
   const cleanWaNumber = (config?.whatsappNumber || "573104567890").replace(/\D/g, "");
+  const mapSearchQuery = config?.mapQuery || config?.locationText || "Fontibon Zona Industrial Bogota Colombia";
+  const googleMapsUrl = config?.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapSearchQuery)}`;
+  const wazeUrl = config?.wazeUrl || `https://waze.com/ul?q=${encodeURIComponent(mapSearchQuery)}`;
+  const openingHours = config?.openingHours || "Lunes a Sábado: 7:30 AM - 6:00 PM";
+  const workshopNotice = config?.workshopNotice || "Patio amplio con capacidad para tractomulas doble troque, tres ejes y plataformas.";
 
   const services = [
     {
@@ -935,7 +940,7 @@ export default function PublicHome() {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
                   <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">Patio Operativo Hoy</span>
-                  <span className="text-xs text-slate-400">• Lunes a Sábado: 7:30 AM - 6:00 PM</span>
+                  <span className="text-xs text-slate-400">• {openingHours}</span>
                 </div>
                 <div className="text-sm sm:text-base font-black text-white flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
@@ -946,7 +951,7 @@ export default function PublicHome() {
               {/* Botones para Abrir la Ubicación Directamente */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config?.locationText || "Fontibon Zona Industrial Bogota Colombia")}`}
+                  href={googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 font-black text-xs shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all flex items-center gap-2 cursor-pointer"
@@ -958,7 +963,7 @@ export default function PublicHome() {
                 </a>
 
                 <a
-                  href={`https://waze.com/ul?q=${encodeURIComponent(config?.locationText || "Fontibon Zona Industrial Bogota Colombia")}`}
+                  href={wazeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-cyan-400 border border-cyan-500/30 font-black text-xs transition-all flex items-center gap-2 cursor-pointer"
@@ -985,7 +990,7 @@ export default function PublicHome() {
             <div className="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-white/10 shadow-inner group">
               <iframe
                 title="Ubicación Taller Mellos Truck"
-                src="https://maps.google.com/maps?q=Fontibon%20Zona%20Industrial%20Bogota%20Colombia&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapSearchQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
@@ -1002,11 +1007,11 @@ export default function PublicHome() {
                   <span className="font-extrabold text-xs text-white">Sede Central de Montaje</span>
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Patio amplio con capacidad para tractomulas doble troque, tres ejes y plataformas.
+                  {workshopNotice}
                 </p>
                 <div className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  <span>Recepción de camiones: 7:30 AM a 6:00 PM</span>
+                  <span>Recepción de camiones: {openingHours}</span>
                 </div>
               </div>
             </div>

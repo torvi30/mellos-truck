@@ -4,6 +4,11 @@
   "instagramUser": "@mellos_trucks",
   "instagramUrl": "https://www.instagram.com/mellos_trucks/",
   "locationText": "Fontibón Zona Industrial, Bogotá D.C. & Medellín, Colombia",
+  "mapQuery": "Fontibon Zona Industrial Bogota Colombia",
+  "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Fontibon+Zona+Industrial+Bogota+Colombia",
+  "wazeUrl": "https://waze.com/ul?q=Fontibon+Zona+Industrial+Bogota",
+  "openingHours": "Lunes a Sábado: 7:30 AM - 6:00 PM",
+  "workshopNotice": "Patio amplio con capacidad para tractomulas doble troque, tres ejes y plataformas.",
   "announcementBar": {
     "enabled": true,
     "badgeText": "🔥 CUPOS LIMITADOS",
