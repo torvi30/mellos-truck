@@ -272,7 +272,7 @@ export default function PublicHome() {
               MT
             </div>
             <div>
-              <div className="font-extrabold text-base tracking-wider text-white">
+              <div className="font-extrabold text-base tracking-wider text-white font-display">
                 MELLOS <span className="text-amber-400">TRUCK</span>
               </div>
               <div className="text-[10px] font-bold text-amber-500 tracking-wider uppercase">
@@ -292,8 +292,8 @@ export default function PublicHome() {
             <a href="#servicios" className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-carbon-800 transition-colors">
               🛠️ Trabajos de Taller
             </a>
-            <a href="#contacto" className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-carbon-800 transition-colors">
-              📍 Ubicación & Contacto
+            <a href="#ubicacion-mapa" className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-carbon-800 transition-colors">
+              📍 Ubicación & Mapa
             </a>
           </nav>
 
@@ -363,11 +363,11 @@ export default function PublicHome() {
               🛠️ Servicios de Modificación
             </a>
             <a
-              href="#contacto"
+              href="#ubicacion-mapa"
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-carbon-900"
             >
-              📍 Contacto & WhatsApp
+              📍 Ubicación & Mapa de Patio
             </a>
             <Link
               to="/admin/login"
@@ -900,6 +900,147 @@ export default function PublicHome() {
                     <span>{submittingQuote ? "Guardando..." : "Enviar Cotización & Conectar por WhatsApp"}</span>
                   </button>
                 </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6.5. Mapa Satelital Interactivo & Ubicación de Patio */}
+      <section id="ubicacion-mapa" className="py-16 sm:py-24 border-t border-white/5 bg-gradient-to-b from-carbon-950 via-carbon-900 to-carbon-950 relative overflow-hidden">
+        {/* Glow ambient background effects */}
+        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          {/* Header de la sección */}
+          <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-black uppercase tracking-widest">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>UBICACIÓN & PATIO DE MONTAJE</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight font-display">
+              Visítanos en Patio y Transforma tu Mula
+            </h2>
+            <p className="text-sm text-slate-300">
+              Instalaciones estratégicas con patio amplio para el ingreso, maniobra y montaje de tractomulas, cabezotes y semirremolques. Abre la ruta en tiempo real en tu aplicación preferida.
+            </p>
+          </div>
+
+          {/* Tarjeta del Mapa con Badges y Botones de Acción */}
+          <div className="glass-card rounded-3xl border border-white/10 overflow-hidden shadow-2xl p-4 sm:p-6 space-y-6">
+            {/* Barra superior de información rápida y botones de apertura */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-white/10">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                  <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">Patio Operativo Hoy</span>
+                  <span className="text-xs text-slate-400">• Lunes a Sábado: 7:30 AM - 6:00 PM</span>
+                </div>
+                <div className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{config?.locationText || "Fontibón Zona Industrial, Bogotá D.C. & Medellín, Colombia"}</span>
+                </div>
+              </div>
+
+              {/* Botones para Abrir la Ubicación Directamente */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config?.locationText || "Fontibon Zona Industrial Bogota Colombia")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 font-black text-xs shadow-lg shadow-amber-500/20 hover:brightness-110 transition-all flex items-center gap-2 cursor-pointer"
+                  id="btn-open-google-maps"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>Abrir en Google Maps</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+
+                <a
+                  href={`https://waze.com/ul?q=${encodeURIComponent(config?.locationText || "Fontibon Zona Industrial Bogota Colombia")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-cyan-400 border border-cyan-500/30 font-black text-xs transition-all flex items-center gap-2 cursor-pointer"
+                  id="btn-open-waze"
+                >
+                  <span>🚗 Abrir con Waze</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+
+                <a
+                  href={`https://wa.me/${cleanWaNumber}?text=${encodeURIComponent("Hola Mellos Truck, voy en camino hacia el taller. ¿Me pueden compartir la ubicación exacta por WhatsApp por favor?")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-emerald-400 border border-emerald-500/30 font-black text-xs transition-all flex items-center gap-2 cursor-pointer"
+                  id="btn-share-location-wa"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Pedir Ubicación por WhatsApp</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Contenedor Interactivo del Iframe de Google Maps */}
+            <div className="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-white/10 shadow-inner group">
+              <iframe
+                title="Ubicación Taller Mellos Truck"
+                src="https://maps.google.com/maps?q=Fontibon%20Zona%20Industrial%20Bogota%20Colombia&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen=""
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-full filter contrast-105"
+              />
+
+              {/* Overlay flotante informativo en la esquina inferior del mapa */}
+              <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-xs bg-carbon-950/90 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 shadow-2xl space-y-1.5 pointer-events-none">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="font-extrabold text-xs text-white">Sede Central de Montaje</span>
+                </div>
+                <p className="text-[11px] text-slate-300">
+                  Patio amplio con capacidad para tractomulas doble troque, tres ejes y plataformas.
+                </p>
+                <div className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  <span>Recepción de camiones: 7:30 AM a 6:00 PM</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tarjetas de Sedes y Características de Patio */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <div className="p-4 rounded-2xl bg-carbon-900/80 border border-white/5 space-y-1">
+                <div className="text-amber-400 font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <Truck className="w-4 h-4" />
+                  <span>Patio de Maniobras</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  Espacio adaptado para entrada y salida de cabezotes sin necesidad de desenganchar tráiler.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-carbon-900/80 border border-white/5 space-y-1">
+                <div className="text-cyan-400 font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <Wrench className="w-4 h-4" />
+                  <span>Banco de Soldadura TIG</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  Fabricación milimétrica in-situ, montaje de bompers, viseras y tanques en acero 304.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-carbon-900/80 border border-white/5 space-y-1">
+                <div className="text-emerald-400 font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <Shield className="w-4 h-4" />
+                  <span>Custodia & Seguridad 24/7</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  Circuito cerrado de TV y vigilancia permanente mientras tu camión está en patio.
+                </p>
               </div>
             </div>
           </div>
