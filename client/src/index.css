@@ -66,4 +66,33 @@
   .border-glow-amber {
     box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
   }
+
+  /* Aceleración GPU para animaciones suaves a 60/120fps */
+  .gpu-accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+    will-change: transform, opacity;
+  }
+}
+
+/* Estilos de Impresión Ejecutiva (Factura Proforma & Certificados 4K) */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  header,
+  aside,
+  nav,
+  .print-hidden,
+  button:not(.print-allow) {
+    display: none !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

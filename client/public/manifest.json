@@ -1,0 +1,21 @@
+{
+  "short_name": "MellosTruck",
+  "name": "Mellos Truck | Taller Pesados & Container 4K",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    },
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "display": "standalone",
+  "orientation": "portrait"
+}
