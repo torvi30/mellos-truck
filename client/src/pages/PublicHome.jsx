@@ -1104,6 +1104,7 @@ export default function PublicHome() {
         isOpen={isTrackerOpen}
         onClose={() => setIsTrackerOpen(false)}
         initialPlate={trackerInitialPlate}
+        whatsappNumber={config?.whatsappNumber}
       />
 
       {/* 8. Barra Flotante de Cotización Multirrepuesto (Dock Container 4K) */}

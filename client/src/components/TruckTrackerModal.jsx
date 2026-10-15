@@ -26,7 +26,13 @@ const STAGES = [
   { id: "Entregado", label: "Pulido Espejo & Entrega", percent: 100, desc: "Pulido final tipo espejo, prueba de ruta y despacho." },
 ];
 
-export default function TruckTrackerModal({ isOpen, onClose, initialPlate = "" }) {
+export default function TruckTrackerModal({
+  isOpen,
+  onClose,
+  initialPlate = "",
+  whatsappNumber = "573104567890",
+}) {
+  const cleanWa = String(whatsappNumber).replace(/\D/g, "") || "573104567890";
   const [searchPlate, setSearchPlate] = useState(initialPlate);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -271,7 +277,7 @@ export default function TruckTrackerModal({ isOpen, onClose, initialPlate = "" }
               {/* Botonera de Contacto y Showroom */}
               <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
                 <a
-                  href={`https://wa.me/573104567890?text=${waJefePatio}`}
+                  href={`https://wa.me/${cleanWa}?text=${waJefePatio}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 py-2.5 px-4 rounded-xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-carbon-950 flex items-center justify-center gap-2 transition-all"
@@ -301,7 +307,7 @@ export default function TruckTrackerModal({ isOpen, onClose, initialPlate = "" }
                 Verifica que la placa esté escrita correctamente o consulta con nuestro equipo si el ingreso es muy reciente.
               </p>
               <a
-                href="https://wa.me/573104567890?text=Hola%20Mellos%20Truck,%20deseo%20consultar%20el%20ingreso%20de%20mi%20mula"
+                href={`https://wa.me/${cleanWa}?text=${encodeURIComponent("Hola Mellos Truck, deseo consultar el ingreso de mi mula")}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110"
