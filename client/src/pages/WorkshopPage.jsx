@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import ImageUploader from "../components/ImageUploader";
 import BeforeAfterSlider from "../components/BeforeAfterSlider";
@@ -211,8 +211,10 @@ export default function WorkshopPage() {
   // --- Funcionalidad Drag and Drop (Arrastrar y Soltar) ---
   const [draggedOrderId, setDraggedOrderId] = useState(null);
   const [dragOverStage, setDragOverStage] = useState(null);
+  const isDraggingRef = useRef(false);
 
   const handleDragStart = (e, orderId) => {
+    isDraggingRef.current = true;
     setDraggedOrderId(orderId);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", String(orderId));
@@ -221,6 +223,9 @@ export default function WorkshopPage() {
   const handleDragEnd = () => {
     setDraggedOrderId(null);
     setDragOverStage(null);
+    setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 150);
   };
 
   const handleDragOver = (e, stageId) => {
@@ -777,82 +782,94 @@ export default function WorkshopPage() {
                             draggable={true}
                             onDragStart={(e) => handleDragStart(e, order.id)}
                             onDragEnd={handleDragEnd}
-                            className={`p-3.5 rounded-xl bg-[#0c1017] border-2 transition-all duration-200 space-y-3 cursor-grab active:cursor-grabbing select-none group relative shadow-lg ${
+                            onClick={() => {
+                              if (isDraggingRef.current) return;
+                              handleOpenDetail(order);
+                            }}
+                            className={`p-3 rounded-xl bg-[#0c1017] border-2 transition-all duration-200 cursor-pointer select-none group relative shadow-lg ${
                               isBeingDragged
                                 ? "opacity-35 scale-95 border-amber-400 border-dashed shadow-none"
-                                : "border-slate-700/90 hover:border-amber-400/90 hover:shadow-2xl hover:shadow-black/70 hover:-translate-y-1"
+                                : "border-slate-700/80 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-0.5"
                             }`}
+                            title="Haz clic para abrir la ficha técnica completa 360°"
                           >
-                            {/* Barra Superior de la Tarjeta: Grip, Placa y Marca */}
-                            <div className="flex items-center justify-between gap-2">
+                            {/* Barra Superior: Grip, Placa Oficial, Color e Indicador Ficha */}
+                            <div className="flex items-center justify-between gap-1.5 mb-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <div
-                                  className="text-slate-400 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
+                                  className="text-slate-500 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
                                   title="Arrastra para mover entre columnas"
+                                  onClick={(e) => e.stopPropagation()}
                                 >
-                                  <GripVertical className="w-4 h-4 flex-shrink-0" />
+                                  <GripVertical className="w-3.5 h-3.5 flex-shrink-0" />
                                 </div>
                                 {/* Placa Colombiana Oficial */}
-                                <div className="px-2.5 py-0.5 rounded bg-[#F8C100] text-black font-mono font-black text-xs border border-black/40 shadow-sm tracking-wider flex-shrink-0">
+                                <span className="px-2 py-0.5 rounded bg-[#F8C100] text-black font-mono font-black text-xs border border-black/40 shadow-sm tracking-wider flex-shrink-0">
                                   {order.placa}
-                                </div>
-                                <span className="text-[11px] font-bold text-slate-400 truncate">
-                                  {order.marca}
                                 </span>
-                              </div>
-
-                              <div className="flex items-center gap-1 flex-shrink-0">
                                 {order.color && (
-                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#18202d] text-amber-300 border border-slate-700/80 max-w-[80px] truncate">
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#18202d] text-amber-300/90 border border-slate-700/80 max-w-[80px] truncate">
                                     {order.color}
                                   </span>
                                 )}
+                              </div>
+
+                              <div className="flex items-center gap-1 flex-shrink-0">
                                 {order.slug && (
                                   <Link
                                     to={`/galeria/${order.slug}`}
                                     target="_blank"
+                                    onClick={(e) => e.stopPropagation()}
                                     className="p-1 rounded-lg bg-[#18202d] border border-slate-700 text-cyan-400 hover:text-white hover:bg-slate-700"
                                     title="Ver Showroom Público 4K"
                                   >
                                     <Sparkles className="w-3.5 h-3.5" />
                                   </Link>
                                 )}
+                                <div
+                                  className="p-1 rounded-lg bg-[#18202d] text-slate-400 group-hover:text-amber-400 group-hover:bg-amber-400/10 transition-colors"
+                                  title="Abrir ficha completa"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </div>
                               </div>
                             </div>
 
-                            {/* Info de la Mula y Transportador */}
-                            <div className="space-y-1">
+                            {/* Info Esencial: Modelo y Transportador */}
+                            <div className="space-y-0.5 mb-2">
                               <div className="font-extrabold text-sm text-white truncate group-hover:text-amber-400 transition-colors">
                                 {order.marca} {order.linea}
                               </div>
                               <div className="text-xs text-slate-400 truncate flex items-center gap-1">
-                                <span className="text-slate-500">Transportador:</span>
-                                <strong className="text-slate-300">{order.cliente}</strong>
+                                <span className="text-slate-500 font-medium">Transp:</span>
+                                <strong className="text-slate-300 font-semibold truncate">{order.cliente}</strong>
                               </div>
                             </div>
 
-                            {/* Breve Resumen de la Orden / Trabajos de Taller */}
-                            {order.descripcion && (
-                              <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed bg-[#121620] p-2 rounded-lg border border-slate-800">
-                                {order.descripcion}
-                              </p>
-                            )}
-
-                            {/* Resumen Financiero Rápido */}
-                            <div className="p-2 rounded-lg bg-[#141a24] border border-slate-700/80 flex items-center justify-between text-[11px]">
-                              <span className="text-slate-400 font-medium">Repuestos: {order.items?.length || 0}</span>
-                              <span className="font-extrabold text-amber-400 font-mono">
+                            {/* Resumen Compacto: Repuestos y Monto Total */}
+                            <div className="py-1 px-2 rounded-lg bg-[#141a24] border border-slate-800 flex items-center justify-between text-xs mb-2">
+                              <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                                <Package className="w-3 h-3 text-slate-500" />
+                                {order.items?.length || 0} repuestos
+                              </span>
+                              <span className="font-extrabold text-amber-400 font-mono text-xs">
                                 ${Number(order.costo_total || 0).toLocaleString()}
                               </span>
                             </div>
 
                             {/* Botonera de Acciones Rápidas */}
-                            <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-1">
-                              {/* Botones de Flecha de Respaldo */}
+                            <div
+                              className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {/* Botones de Flecha de Cambio Rápido de Fase */}
                               <div className="flex items-center gap-1">
                                 {prevStage && (
                                   <button
-                                    onClick={() => handleStageChange(order.id, prevStage)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleStageChange(order.id, prevStage);
+                                    }}
                                     className="p-1 rounded-lg bg-[#18202d] text-slate-300 hover:text-white hover:bg-slate-700 border border-slate-700"
                                     title={`Retroceder a ${prevStage}`}
                                   >
@@ -861,7 +878,10 @@ export default function WorkshopPage() {
                                 )}
                                 {nextStage && (
                                   <button
-                                    onClick={() => handleStageChange(order.id, nextStage)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleStageChange(order.id, nextStage);
+                                    }}
                                     className="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500 hover:text-carbon-950 text-[10px] font-bold flex items-center gap-1 transition-colors"
                                     title={`Avanzar a ${nextStage}`}
                                   >
@@ -871,28 +891,37 @@ export default function WorkshopPage() {
                                 )}
                               </div>
 
-                              {/* Herramientas de Detalle & WhatsApp */}
+                              {/* Herramientas de WhatsApp, Factura y Botón Ficha */}
                               <div className="flex items-center gap-1">
                                 <button
-                                  onClick={() => handleOpenWhatsApp(order)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenWhatsApp(order);
+                                  }}
                                   className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-carbon-950 transition-colors"
                                   title="Notificar Avance por WhatsApp"
                                 >
                                   <MessageCircle className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  onClick={() => setInvoiceOrderData(order)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInvoiceOrderData(order);
+                                  }}
                                   className="p-1.5 rounded-lg bg-[#18202d] text-slate-300 hover:text-amber-400 hover:bg-slate-700 border border-slate-700 transition-colors"
                                   title="Generar Factura Proforma / Liquidación"
                                 >
                                   <Receipt className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  onClick={() => handleOpenDetail(order)}
-                                  className="px-2 py-1 rounded-lg bg-[#18202d] text-slate-200 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1 hover:border-amber-500/40 transition-colors"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenDetail(order);
+                                  }}
+                                  className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-carbon-950 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 transition-colors"
                                   title="Abrir Ficha Técnica 360°"
                                 >
-                                  <span>Detalle</span>
+                                  <span>Ficha</span>
                                   <ChevronRight className="w-3 h-3" />
                                 </button>
                               </div>
