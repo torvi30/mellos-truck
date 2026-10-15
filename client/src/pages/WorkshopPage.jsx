@@ -44,60 +44,60 @@ const STAGES = [
     id: "Ingreso",
     title: "INGRESO",
     subtitle: "Diagnóstico & Desarme",
-    accentBorder: "border-t-sky-500",
-    headerBg: "bg-sky-500/10",
-    badgeBg: "bg-sky-500/20 text-sky-400 border-sky-500/40",
+    accentBorder: "border-t-sky-400",
+    headerBg: "bg-sky-500/15",
+    badgeBg: "bg-sky-500/25 text-sky-300 border-sky-400/50",
     dotColor: "bg-sky-400",
     icon: ClipboardCheck,
-    dropHover: "ring-2 ring-sky-400/90 bg-sky-500/15 border-sky-400 border-dashed shadow-xl shadow-sky-500/20",
+    dropHover: "ring-4 ring-sky-400/80 bg-sky-500/20 border-sky-400 border-dashed shadow-2xl shadow-sky-500/30 scale-[1.01]",
     progress: 20,
   },
   {
     id: "Taller",
     title: "TALLER",
     subtitle: "Pailería & Acero Inox",
-    accentBorder: "border-t-amber-500",
-    headerBg: "bg-amber-500/10",
-    badgeBg: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+    accentBorder: "border-t-amber-400",
+    headerBg: "bg-amber-500/15",
+    badgeBg: "bg-amber-500/25 text-amber-300 border-amber-400/50",
     dotColor: "bg-amber-400",
     icon: Wrench,
-    dropHover: "ring-2 ring-amber-400/90 bg-amber-500/15 border-amber-400 border-dashed shadow-xl shadow-amber-500/20",
+    dropHover: "ring-4 ring-amber-400/80 bg-amber-500/20 border-amber-400 border-dashed shadow-2xl shadow-amber-500/30 scale-[1.01]",
     progress: 45,
   },
   {
     id: "Pintura",
     title: "PINTURA",
     subtitle: "Poliuretano & Brillo",
-    accentBorder: "border-t-purple-500",
-    headerBg: "bg-purple-500/10",
-    badgeBg: "bg-purple-500/20 text-purple-400 border-purple-500/40",
+    accentBorder: "border-t-purple-400",
+    headerBg: "bg-purple-500/15",
+    badgeBg: "bg-purple-500/25 text-purple-300 border-purple-400/50",
     dotColor: "bg-purple-400",
     icon: Paintbrush,
-    dropHover: "ring-2 ring-purple-400/90 bg-purple-500/15 border-purple-400 border-dashed shadow-xl shadow-purple-500/20",
+    dropHover: "ring-4 ring-purple-400/80 bg-purple-500/20 border-purple-400 border-dashed shadow-2xl shadow-purple-500/30 scale-[1.01]",
     progress: 70,
   },
   {
     id: "Terminado",
     title: "TERMINADO",
     subtitle: "Control Calidad & Showroom",
-    accentBorder: "border-t-emerald-500",
-    headerBg: "bg-emerald-500/10",
-    badgeBg: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
+    accentBorder: "border-t-emerald-400",
+    headerBg: "bg-emerald-500/15",
+    badgeBg: "bg-emerald-500/25 text-emerald-300 border-emerald-400/50",
     dotColor: "bg-emerald-400",
     icon: Sparkles,
-    dropHover: "ring-2 ring-emerald-400/90 bg-emerald-500/15 border-emerald-400 border-dashed shadow-xl shadow-emerald-500/20",
+    dropHover: "ring-4 ring-emerald-400/80 bg-emerald-500/20 border-emerald-400 border-dashed shadow-2xl shadow-emerald-500/30 scale-[1.01]",
     progress: 90,
   },
   {
     id: "Entregado",
     title: "ENTREGADO",
     subtitle: "Despachada a Ruta",
-    accentBorder: "border-t-cyan-500",
-    headerBg: "bg-cyan-500/10",
-    badgeBg: "bg-cyan-500/20 text-cyan-400 border-cyan-500/40",
+    accentBorder: "border-t-cyan-400",
+    headerBg: "bg-cyan-500/15",
+    badgeBg: "bg-cyan-500/25 text-cyan-300 border-cyan-400/50",
     dotColor: "bg-cyan-400",
     icon: Truck,
-    dropHover: "ring-2 ring-cyan-400/90 bg-cyan-500/15 border-cyan-400 border-dashed shadow-xl shadow-cyan-500/20",
+    dropHover: "ring-4 ring-cyan-400/80 bg-cyan-500/20 border-cyan-400 border-dashed shadow-2xl shadow-cyan-500/30 scale-[1.01]",
     progress: 100,
   },
 ];
@@ -664,22 +664,22 @@ export default function WorkshopPage() {
           <p className="text-xs">Sincronizando mulas en taller con Firebase...</p>
         </div>
       ) : activeView === "kanban" ? (
-        <div className="p-3 sm:p-5 rounded-3xl bg-carbon-950/80 border border-white/10 shadow-2xl space-y-4">
+        <div className="p-4 sm:p-6 rounded-3xl bg-[#141a24] border-2 border-slate-600/70 shadow-2xl space-y-4 shadow-black/80">
           {/* Barra Superior Informativa del Tablero */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 pb-2 border-b border-white/5">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                <Layers className="w-4 h-4" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 pb-3 border-b border-slate-700/80">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 shadow-md">
+                <Layers className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-sm sm:text-base font-black text-white tracking-wide uppercase flex items-center gap-2">
-                  <span>Tablero de Control de Patio & Pailería</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <h2 className="text-base sm:text-lg font-black text-white tracking-wide uppercase flex items-center gap-2">
+                  <span>Tablero de Control de Patio & Taller</span>
+                  <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-md bg-amber-500 text-carbon-950 font-black">
                     KANBAN V3
                   </span>
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Control visual de flujo de trabajo en tiempo real para tractomulas y camiones pesados.
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Lanes operativas con soporte Drag & Drop en tiempo real para tractomulas y camiones pesados.
                 </p>
               </div>
             </div>
@@ -688,20 +688,20 @@ export default function WorkshopPage() {
               {draggedOrderId ? (
                 <div className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-carbon-950 font-black flex items-center gap-2 shadow-lg animate-pulse">
                   <ArrowRightLeft className="w-4 h-4" />
-                  <span>Arrastrando mula... ¡Suéltala en la columna de destino!</span>
+                  <span>Arrastrando mula... ¡Suéltala en el carril deseado!</span>
                 </div>
               ) : (
-                <div className="px-3 py-1.5 rounded-xl bg-carbon-900 border border-white/10 text-slate-300 flex items-center gap-2 shadow-inner">
-                  <GripVertical className="w-3.5 h-3.5 text-amber-400" />
+                <div className="px-3.5 py-1.5 rounded-xl bg-[#1c2333] border border-slate-600/80 text-slate-200 flex items-center gap-2 shadow-md">
+                  <GripVertical className="w-4 h-4 text-amber-400" />
                   <span className="text-[11px]">
-                    <strong className="text-white">Drag & Drop:</strong> Arrastra y suelta tarjetas entre columnas
+                    <strong className="text-white">Tablero Interactivo:</strong> Arrastra y suelta tarjetas entre columnas
                   </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Columnas Kanban */}
+          {/* Carriles / Columnas del Tablero (Gris / Pizarra contrastado) */}
           <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
             {STAGES.map((st) => {
               const stageOrders = filteredOrders.filter((o) => o.estado === st.id);
@@ -714,19 +714,19 @@ export default function WorkshopPage() {
                   onDragOver={(e) => handleDragOver(e, st.id)}
                   onDragLeave={(e) => handleDragLeave(e, st.id)}
                   onDrop={(e) => handleDrop(e, st.id)}
-                  className={`rounded-2xl border-t-4 ${st.accentBorder} bg-carbon-900/90 border-x border-b border-white/10 p-3 flex flex-col space-y-3 min-h-[540px] transition-all duration-200 ${
-                    isOver ? st.dropHover : "shadow-lg shadow-black/40 hover:border-white/20"
+                  className={`rounded-2xl border-t-[5px] ${st.accentBorder} bg-[#1f2737] border-x-2 border-b-2 border-slate-600/90 p-3.5 flex flex-col space-y-3 min-h-[560px] transition-all duration-200 shadow-xl ${
+                    isOver ? st.dropHover : "shadow-black/60 hover:border-slate-500"
                   }`}
                 >
                   {/* Header de Columna */}
-                  <div className={`p-2.5 rounded-xl ${st.headerBg} border border-white/5 flex items-center justify-between`}>
+                  <div className={`p-2.5 rounded-xl bg-[#131822] border border-slate-600 flex items-center justify-between shadow-sm`}>
                     <div className="flex items-center gap-2">
                       <div className={`p-1.5 rounded-lg ${st.badgeBg} border`}>
                         <StageIcon className="w-3.5 h-3.5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className={`w-1.5 h-1.5 rounded-full ${st.dotColor}`}></span>
+                          <span className={`w-2 h-2 rounded-full ${st.dotColor}`}></span>
                           <h3 className="font-black text-xs tracking-wider text-white uppercase">
                             {st.title}
                           </h3>
@@ -736,7 +736,7 @@ export default function WorkshopPage() {
                         </span>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-black bg-carbon-950 border border-white/15 text-white shadow-inner font-mono">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#1f2737] border border-slate-500 text-white shadow-inner font-mono">
                       {stageOrders.length}
                     </span>
                   </div>
@@ -753,15 +753,15 @@ export default function WorkshopPage() {
                   <div className="space-y-3 flex-1 overflow-y-auto max-h-[72vh] pr-0.5 custom-scrollbar">
                     {stageOrders.length === 0 ? (
                       <div
-                        className={`p-6 text-center text-xs rounded-xl border border-dashed transition-all flex flex-col items-center justify-center gap-2 ${
+                        className={`p-6 text-center text-xs rounded-xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-2 ${
                           isOver
-                            ? "border-amber-400 bg-amber-500/10 text-amber-300"
-                            : "border-white/10 text-slate-500 bg-carbon-950/40"
+                            ? "border-amber-400 bg-amber-500/15 text-amber-300"
+                            : "border-slate-600 text-slate-400 bg-[#161d2a]"
                         }`}
                       >
-                        <ArrowRightLeft className="w-5 h-5 text-slate-600 mb-1" />
-                        <span className="font-bold">Sin mulas en esta fase</span>
-                        <span className="text-[10px] text-slate-500">Arrastra una tarjeta aquí</span>
+                        <ArrowRightLeft className="w-5 h-5 text-slate-500 mb-1" />
+                        <span className="font-bold text-slate-300">Sin mulas en esta fase</span>
+                        <span className="text-[10px] text-slate-400">Arrastra una tarjeta aquí</span>
                       </div>
                     ) : (
                       stageOrders.map((order) => {
@@ -783,17 +783,17 @@ export default function WorkshopPage() {
                             draggable={true}
                             onDragStart={(e) => handleDragStart(e, order.id)}
                             onDragEnd={handleDragEnd}
-                            className={`p-3 rounded-xl bg-carbon-950 border transition-all duration-200 space-y-3 cursor-grab active:cursor-grabbing select-none group relative ${
+                            className={`p-3.5 rounded-xl bg-[#0c1017] border-2 transition-all duration-200 space-y-3 cursor-grab active:cursor-grabbing select-none group relative shadow-lg ${
                               isBeingDragged
-                                ? "opacity-35 scale-95 border-amber-500 border-dashed shadow-none"
-                                : "border-white/10 hover:border-amber-500/50 hover:shadow-xl hover:shadow-black/50 hover:-translate-y-1"
+                                ? "opacity-35 scale-95 border-amber-400 border-dashed shadow-none"
+                                : "border-slate-700/90 hover:border-amber-400/90 hover:shadow-2xl hover:shadow-black/70 hover:-translate-y-1"
                             }`}
                           >
                             {/* Barra Superior de la Tarjeta: Grip & Placa */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <div
-                                  className="text-slate-500 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
+                                  className="text-slate-400 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
                                   title="Arrastra para mover entre columnas"
                                 >
                                   <GripVertical className="w-4 h-4" />
@@ -809,7 +809,7 @@ export default function WorkshopPage() {
                                   <Link
                                     to={`/galeria/${order.slug}`}
                                     target="_blank"
-                                    className="p-1 rounded-lg bg-carbon-900 border border-white/10 text-cyan-400 hover:text-white hover:bg-carbon-800"
+                                    className="p-1 rounded-lg bg-[#18202d] border border-slate-700 text-cyan-400 hover:text-white hover:bg-slate-700"
                                     title="Ver Showroom Público 4K"
                                   >
                                     <Sparkles className="w-3.5 h-3.5" />
@@ -819,7 +819,7 @@ export default function WorkshopPage() {
                             </div>
 
                             {/* Miniatura Fotográfica */}
-                            <div className="relative h-28 rounded-lg overflow-hidden bg-carbon-900 border border-white/5">
+                            <div className="relative h-28 rounded-lg overflow-hidden bg-carbon-900 border border-slate-800">
                               <img
                                 src={truckImg}
                                 alt={order.placa}
@@ -847,7 +847,7 @@ export default function WorkshopPage() {
                             </div>
 
                             {/* Resumen Financiero Rápido */}
-                            <div className="p-2 rounded-lg bg-carbon-900/90 border border-white/5 flex items-center justify-between text-[11px]">
+                            <div className="p-2 rounded-lg bg-[#141a24] border border-slate-700/80 flex items-center justify-between text-[11px]">
                               <span className="text-slate-400 font-medium">Repuestos: {order.items?.length || 0}</span>
                               <span className="font-extrabold text-amber-400 font-mono">
                                 ${Number(order.costo_total || 0).toLocaleString()}
@@ -855,13 +855,13 @@ export default function WorkshopPage() {
                             </div>
 
                             {/* Botonera de Acciones Rápidas */}
-                            <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-1">
+                            <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-1">
                               {/* Botones de Flecha de Respaldo */}
                               <div className="flex items-center gap-1">
                                 {prevStage && (
                                   <button
                                     onClick={() => handleStageChange(order.id, prevStage)}
-                                    className="p-1 rounded-lg bg-carbon-900 text-slate-400 hover:text-white hover:bg-carbon-800 border border-white/5"
+                                    className="p-1 rounded-lg bg-[#18202d] text-slate-300 hover:text-white hover:bg-slate-700 border border-slate-700"
                                     title={`Retroceder a ${prevStage}`}
                                   >
                                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -870,7 +870,7 @@ export default function WorkshopPage() {
                                 {nextStage && (
                                   <button
                                     onClick={() => handleStageChange(order.id, nextStage)}
-                                    className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-carbon-950 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                                    className="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500 hover:text-carbon-950 text-[10px] font-bold flex items-center gap-1 transition-colors"
                                     title={`Avanzar a ${nextStage}`}
                                   >
                                     <span>{nextStage}</span>
@@ -890,14 +890,14 @@ export default function WorkshopPage() {
                                 </button>
                                 <button
                                   onClick={() => setInvoiceOrderData(order)}
-                                  className="p-1.5 rounded-lg bg-carbon-900 text-slate-400 hover:text-amber-400 hover:bg-carbon-800 border border-white/5 transition-colors"
+                                  className="p-1.5 rounded-lg bg-[#18202d] text-slate-300 hover:text-amber-400 hover:bg-slate-700 border border-slate-700 transition-colors"
                                   title="Generar Factura Proforma / Liquidación"
                                 >
                                   <Receipt className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handleOpenDetail(order)}
-                                  className="px-2 py-1 rounded-lg bg-carbon-900 text-slate-200 hover:bg-carbon-800 border border-white/5 text-[10px] font-bold flex items-center gap-1 hover:border-amber-500/30 transition-colors"
+                                  className="px-2 py-1 rounded-lg bg-[#18202d] text-slate-200 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold flex items-center gap-1 hover:border-amber-500/40 transition-colors"
                                   title="Abrir Ficha Técnica 360°"
                                 >
                                   <span>Detalle</span>
