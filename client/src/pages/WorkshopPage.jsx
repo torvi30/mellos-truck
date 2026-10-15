@@ -765,12 +765,6 @@ export default function WorkshopPage() {
                       </div>
                     ) : (
                       stageOrders.map((order) => {
-                        const truckImg =
-                          order.after_url ||
-                          order.before_url ||
-                          DEFAULT_TRUCK_IMAGES[order.marca] ||
-                          DEFAULT_TRUCK_IMAGES.Kenworth;
-
                         const nextStageIdx = STAGES.findIndex((s) => s.id === order.estado) + 1;
                         const nextStage = STAGES[nextStageIdx]?.id;
                         const prevStageIdx = STAGES.findIndex((s) => s.id === order.estado) - 1;
@@ -789,22 +783,30 @@ export default function WorkshopPage() {
                                 : "border-slate-700/90 hover:border-amber-400/90 hover:shadow-2xl hover:shadow-black/70 hover:-translate-y-1"
                             }`}
                           >
-                            {/* Barra Superior de la Tarjeta: Grip & Placa */}
+                            {/* Barra Superior de la Tarjeta: Grip, Placa y Marca */}
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 min-w-0">
                                 <div
                                   className="text-slate-400 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
                                   title="Arrastra para mover entre columnas"
                                 >
-                                  <GripVertical className="w-4 h-4" />
+                                  <GripVertical className="w-4 h-4 flex-shrink-0" />
                                 </div>
                                 {/* Placa Colombiana Oficial */}
-                                <div className="px-2.5 py-0.5 rounded bg-[#F8C100] text-black font-mono font-black text-xs border border-black/40 shadow-sm tracking-wider">
+                                <div className="px-2.5 py-0.5 rounded bg-[#F8C100] text-black font-mono font-black text-xs border border-black/40 shadow-sm tracking-wider flex-shrink-0">
                                   {order.placa}
                                 </div>
+                                <span className="text-[11px] font-bold text-slate-400 truncate">
+                                  {order.marca}
+                                </span>
                               </div>
 
-                              <div className="flex items-center gap-1">
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                {order.color && (
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#18202d] text-amber-300 border border-slate-700/80 max-w-[80px] truncate">
+                                    {order.color}
+                                  </span>
+                                )}
                                 {order.slug && (
                                   <Link
                                     to={`/galeria/${order.slug}`}
@@ -818,33 +820,23 @@ export default function WorkshopPage() {
                               </div>
                             </div>
 
-                            {/* Miniatura Fotográfica */}
-                            <div className="relative h-28 rounded-lg overflow-hidden bg-carbon-900 border border-slate-800">
-                              <img
-                                src={truckImg}
-                                alt={order.placa}
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                onError={(e) => {
-                                  e.target.src = DEFAULT_TRUCK_IMAGES.Kenworth;
-                                }}
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/80 via-transparent to-transparent"></div>
-                              <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between text-[10px] text-slate-300 font-bold drop-shadow">
-                                <span className="truncate">{order.marca}</span>
-                                <span className="text-amber-400">{order.color || "Acero"}</span>
-                              </div>
-                            </div>
-
                             {/* Info de la Mula y Transportador */}
-                            <div>
+                            <div className="space-y-1">
                               <div className="font-extrabold text-sm text-white truncate group-hover:text-amber-400 transition-colors">
                                 {order.marca} {order.linea}
                               </div>
-                              <div className="text-xs text-slate-400 truncate mt-0.5 flex items-center gap-1">
-                                <span className="text-slate-500">Cliente:</span>
+                              <div className="text-xs text-slate-400 truncate flex items-center gap-1">
+                                <span className="text-slate-500">Transportador:</span>
                                 <strong className="text-slate-300">{order.cliente}</strong>
                               </div>
                             </div>
+
+                            {/* Breve Resumen de la Orden / Trabajos de Taller */}
+                            {order.descripcion && (
+                              <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed bg-[#121620] p-2 rounded-lg border border-slate-800">
+                                {order.descripcion}
+                              </p>
+                            )}
 
                             {/* Resumen Financiero Rápido */}
                             <div className="p-2 rounded-lg bg-[#141a24] border border-slate-700/80 flex items-center justify-between text-[11px]">
