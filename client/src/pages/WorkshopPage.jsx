@@ -33,14 +33,73 @@ import {
   Copy,
   Send,
   Download,
+  GripVertical,
+  ClipboardCheck,
+  Paintbrush,
+  ArrowRightLeft,
 } from "lucide-react";
 
 const STAGES = [
-  { id: "Ingreso", title: "INGRESO", subtitle: "Diagnóstico & Desarme", color: "amber", bgBadge: "bg-amber-500/15 border-amber-500/30 text-amber-400", progress: 20 },
-  { id: "Taller", title: "TALLER", subtitle: "Pailería & Acero Inox", color: "orange", bgBadge: "bg-orange-500/15 border-orange-500/30 text-orange-400", progress: 45 },
-  { id: "Pintura", title: "PINTURA", subtitle: "Poliuretano & Brillo", color: "purple", bgBadge: "bg-purple-500/15 border-purple-500/30 text-purple-400", progress: 70 },
-  { id: "Terminado", title: "TERMINADO", subtitle: "Control Calidad & Showroom", color: "emerald", bgBadge: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400", progress: 90 },
-  { id: "Entregado", title: "ENTREGADO", subtitle: "Despachada a Ruta", color: "cyan", bgBadge: "bg-cyan-500/15 border-cyan-500/30 text-cyan-400", progress: 100 },
+  {
+    id: "Ingreso",
+    title: "INGRESO",
+    subtitle: "Diagnóstico & Desarme",
+    accentBorder: "border-t-sky-500",
+    headerBg: "bg-sky-500/10",
+    badgeBg: "bg-sky-500/20 text-sky-400 border-sky-500/40",
+    dotColor: "bg-sky-400",
+    icon: ClipboardCheck,
+    dropHover: "ring-2 ring-sky-400/90 bg-sky-500/15 border-sky-400 border-dashed shadow-xl shadow-sky-500/20",
+    progress: 20,
+  },
+  {
+    id: "Taller",
+    title: "TALLER",
+    subtitle: "Pailería & Acero Inox",
+    accentBorder: "border-t-amber-500",
+    headerBg: "bg-amber-500/10",
+    badgeBg: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+    dotColor: "bg-amber-400",
+    icon: Wrench,
+    dropHover: "ring-2 ring-amber-400/90 bg-amber-500/15 border-amber-400 border-dashed shadow-xl shadow-amber-500/20",
+    progress: 45,
+  },
+  {
+    id: "Pintura",
+    title: "PINTURA",
+    subtitle: "Poliuretano & Brillo",
+    accentBorder: "border-t-purple-500",
+    headerBg: "bg-purple-500/10",
+    badgeBg: "bg-purple-500/20 text-purple-400 border-purple-500/40",
+    dotColor: "bg-purple-400",
+    icon: Paintbrush,
+    dropHover: "ring-2 ring-purple-400/90 bg-purple-500/15 border-purple-400 border-dashed shadow-xl shadow-purple-500/20",
+    progress: 70,
+  },
+  {
+    id: "Terminado",
+    title: "TERMINADO",
+    subtitle: "Control Calidad & Showroom",
+    accentBorder: "border-t-emerald-500",
+    headerBg: "bg-emerald-500/10",
+    badgeBg: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
+    dotColor: "bg-emerald-400",
+    icon: Sparkles,
+    dropHover: "ring-2 ring-emerald-400/90 bg-emerald-500/15 border-emerald-400 border-dashed shadow-xl shadow-emerald-500/20",
+    progress: 90,
+  },
+  {
+    id: "Entregado",
+    title: "ENTREGADO",
+    subtitle: "Despachada a Ruta",
+    accentBorder: "border-t-cyan-500",
+    headerBg: "bg-cyan-500/10",
+    badgeBg: "bg-cyan-500/20 text-cyan-400 border-cyan-500/40",
+    dotColor: "bg-cyan-400",
+    icon: Truck,
+    dropHover: "ring-2 ring-cyan-400/90 bg-cyan-500/15 border-cyan-400 border-dashed shadow-xl shadow-cyan-500/20",
+    progress: 100,
+  },
 ];
 
 const DEFAULT_TRUCK_IMAGES = {
@@ -146,6 +205,65 @@ export default function WorkshopPage() {
       }
     } catch (err) {
       showErrorToast("Error al ingresar la mula");
+    }
+  };
+
+  // --- Funcionalidad Drag and Drop (Arrastrar y Soltar) ---
+  const [draggedOrderId, setDraggedOrderId] = useState(null);
+  const [dragOverStage, setDragOverStage] = useState(null);
+
+  const handleDragStart = (e, orderId) => {
+    setDraggedOrderId(orderId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(orderId));
+  };
+
+  const handleDragEnd = () => {
+    setDraggedOrderId(null);
+    setDragOverStage(null);
+  };
+
+  const handleDragOver = (e, stageId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverStage !== stageId) {
+      setDragOverStage(stageId);
+    }
+  };
+
+  const handleDragLeave = (e, stageId) => {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    if (dragOverStage === stageId) {
+      setDragOverStage(null);
+    }
+  };
+
+  const handleDrop = async (e, targetStage) => {
+    e.preventDefault();
+    const orderId = e.dataTransfer.getData("text/plain") || draggedOrderId;
+    setDragOverStage(null);
+    setDraggedOrderId(null);
+
+    if (!orderId) return;
+
+    const currentOrder = orders.find((o) => String(o.id) === String(orderId));
+    if (!currentOrder || currentOrder.estado === targetStage) return;
+
+    // Actualización optimista inmediata en UI para respuesta instantánea
+    setOrders((prev) =>
+      prev.map((o) => (String(o.id) === String(orderId) ? { ...o, estado: targetStage } : o))
+    );
+
+    try {
+      await workOrdersService.updateStatus(orderId, targetStage);
+      showSuccessToast(`🚛 ${currentOrder.placa || "Mula"} movida a: [${targetStage}]`);
+      await loadData();
+      if (activeTruckDetail && String(activeTruckDetail.id) === String(orderId)) {
+        setActiveTruckDetail((prev) => ({ ...prev, estado: targetStage }));
+      }
+    } catch (err) {
+      showErrorToast("No se pudo actualizar el estado de la mula");
+      await loadData();
     }
   };
 
@@ -539,163 +657,263 @@ export default function WorkshopPage() {
         </div>
       </div>
 
-      {/* 3. Tablero Kanban (5 Columnas por Etapas) */}
+      {/* 3. Tablero Kanban Auténtico con Drag & Drop (5 Columnas por Etapas) */}
       {loading ? (
         <div className="py-24 text-center text-slate-500">
           <div className="inline-block w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mb-3"></div>
           <p className="text-xs">Sincronizando mulas en taller con Firebase...</p>
         </div>
       ) : activeView === "kanban" ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
-          {STAGES.map((st) => {
-            const stageOrders = filteredOrders.filter((o) => o.estado === st.id);
+        <div className="p-3 sm:p-5 rounded-3xl bg-carbon-950/80 border border-white/10 shadow-2xl space-y-4">
+          {/* Barra Superior Informativa del Tablero */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 pb-2 border-b border-white/5">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-white tracking-wide uppercase flex items-center gap-2">
+                  <span>Tablero de Control de Patio & Pailería</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    KANBAN V3
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Control visual de flujo de trabajo en tiempo real para tractomulas y camiones pesados.
+                </p>
+              </div>
+            </div>
 
-            return (
-              <div
-                key={st.id}
-                className="glass-card rounded-2xl p-3 flex flex-col space-y-3 min-h-[160px] md:min-h-[450px]"
-              >
-                {/* Header de Columna */}
-                <div className="p-2 border-b border-white/5 flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                      <h3 className="font-extrabold text-xs tracking-wider text-white">
-                        {st.title}
-                      </h3>
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-medium block truncate">
-                      {st.subtitle}
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-carbon-950 border border-white/10 text-amber-400">
-                    {stageOrders.length}
+            <div className="flex items-center gap-2 text-xs font-semibold self-start sm:self-auto">
+              {draggedOrderId ? (
+                <div className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-carbon-950 font-black flex items-center gap-2 shadow-lg animate-pulse">
+                  <ArrowRightLeft className="w-4 h-4" />
+                  <span>Arrastrando mula... ¡Suéltala en la columna de destino!</span>
+                </div>
+              ) : (
+                <div className="px-3 py-1.5 rounded-xl bg-carbon-900 border border-white/10 text-slate-300 flex items-center gap-2 shadow-inner">
+                  <GripVertical className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-[11px]">
+                    <strong className="text-white">Drag & Drop:</strong> Arrastra y suelta tarjetas entre columnas
                   </span>
                 </div>
+              )}
+            </div>
+          </div>
 
-                {/* Lista de Mulas en esta etapa */}
-                <div className="space-y-3 flex-1 overflow-y-auto max-h-[70vh] pr-1">
-                  {stageOrders.length === 0 ? (
-                    <div className="p-6 text-center text-slate-600 text-xs border border-dashed border-white/5 rounded-xl">
-                      Sin mulas en esta fase
+          {/* Columnas Kanban */}
+          <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
+            {STAGES.map((st) => {
+              const stageOrders = filteredOrders.filter((o) => o.estado === st.id);
+              const StageIcon = st.icon || Layers;
+              const isOver = dragOverStage === st.id;
+
+              return (
+                <div
+                  key={st.id}
+                  onDragOver={(e) => handleDragOver(e, st.id)}
+                  onDragLeave={(e) => handleDragLeave(e, st.id)}
+                  onDrop={(e) => handleDrop(e, st.id)}
+                  className={`rounded-2xl border-t-4 ${st.accentBorder} bg-carbon-900/90 border-x border-b border-white/10 p-3 flex flex-col space-y-3 min-h-[540px] transition-all duration-200 ${
+                    isOver ? st.dropHover : "shadow-lg shadow-black/40 hover:border-white/20"
+                  }`}
+                >
+                  {/* Header de Columna */}
+                  <div className={`p-2.5 rounded-xl ${st.headerBg} border border-white/5 flex items-center justify-between`}>
+                    <div className="flex items-center gap-2">
+                      <div className={`p-1.5 rounded-lg ${st.badgeBg} border`}>
+                        <StageIcon className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`w-1.5 h-1.5 rounded-full ${st.dotColor}`}></span>
+                          <h3 className="font-black text-xs tracking-wider text-white uppercase">
+                            {st.title}
+                          </h3>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-medium block truncate max-w-[130px]">
+                          {st.subtitle}
+                        </span>
+                      </div>
                     </div>
-                  ) : (
-                    stageOrders.map((order) => {
-                      const truckImg =
-                        order.after_url ||
-                        order.before_url ||
-                        DEFAULT_TRUCK_IMAGES[order.marca] ||
-                        DEFAULT_TRUCK_IMAGES.Kenworth;
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black bg-carbon-950 border border-white/15 text-white shadow-inner font-mono">
+                      {stageOrders.length}
+                    </span>
+                  </div>
 
-                      const nextStageIdx = STAGES.findIndex((s) => s.id === order.estado) + 1;
-                      const nextStage = STAGES[nextStageIdx]?.id;
-                      const prevStageIdx = STAGES.findIndex((s) => s.id === order.estado) - 1;
-                      const prevStage = STAGES[prevStageIdx]?.id;
+                  {/* Indicador visual activo durante Drag & Drop */}
+                  {isOver && (
+                    <div className="py-2.5 px-3 rounded-xl bg-amber-500/20 border-2 border-dashed border-amber-400 text-amber-300 text-xs font-black text-center animate-pulse flex items-center justify-center gap-2 shadow-lg">
+                      <ArrowRightLeft className="w-4 h-4 animate-bounce" />
+                      <span>Soltar aquí para mover a {st.title}</span>
+                    </div>
+                  )}
 
-                      return (
-                        <div
-                          key={order.id}
-                          className="p-3.5 rounded-xl bg-carbon-900 border border-white/10 hover:border-amber-500/40 transition-all space-y-3 shadow-md"
-                        >
-                          {/* Miniatura y Placa */}
-                          <div className="relative h-28 rounded-lg overflow-hidden bg-carbon-950">
-                            <img
-                              src={truckImg}
-                              alt={order.placa}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.src = DEFAULT_TRUCK_IMAGES.Kenworth;
-                              }}
-                            />
-                            <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-carbon-950/90 backdrop-blur-sm border border-white/10 font-mono font-black text-xs text-amber-400">
-                              {order.placa}
-                            </div>
-                            {order.slug && (
-                              <Link
-                                to={`/galeria/${order.slug}`}
-                                target="_blank"
-                                className="absolute top-2 right-2 p-1 rounded bg-carbon-950/90 text-cyan-400 hover:text-white"
-                                title="Ver Showroom Público"
-                              >
-                                <Sparkles className="w-3.5 h-3.5" />
-                              </Link>
-                            )}
-                          </div>
+                  {/* Lista de Mulas en esta etapa */}
+                  <div className="space-y-3 flex-1 overflow-y-auto max-h-[72vh] pr-0.5 custom-scrollbar">
+                    {stageOrders.length === 0 ? (
+                      <div
+                        className={`p-6 text-center text-xs rounded-xl border border-dashed transition-all flex flex-col items-center justify-center gap-2 ${
+                          isOver
+                            ? "border-amber-400 bg-amber-500/10 text-amber-300"
+                            : "border-white/10 text-slate-500 bg-carbon-950/40"
+                        }`}
+                      >
+                        <ArrowRightLeft className="w-5 h-5 text-slate-600 mb-1" />
+                        <span className="font-bold">Sin mulas en esta fase</span>
+                        <span className="text-[10px] text-slate-500">Arrastra una tarjeta aquí</span>
+                      </div>
+                    ) : (
+                      stageOrders.map((order) => {
+                        const truckImg =
+                          order.after_url ||
+                          order.before_url ||
+                          DEFAULT_TRUCK_IMAGES[order.marca] ||
+                          DEFAULT_TRUCK_IMAGES.Kenworth;
 
-                          {/* Info de la Mula */}
-                          <div>
-                            <div className="font-extrabold text-sm text-white truncate">
-                              {order.marca} {order.linea}
-                            </div>
-                            <div className="text-xs text-slate-400 truncate mt-0.5">
-                              {order.cliente}
-                            </div>
-                          </div>
+                        const nextStageIdx = STAGES.findIndex((s) => s.id === order.estado) + 1;
+                        const nextStage = STAGES[nextStageIdx]?.id;
+                        const prevStageIdx = STAGES.findIndex((s) => s.id === order.estado) - 1;
+                        const prevStage = STAGES[prevStageIdx]?.id;
+                        const isBeingDragged = String(draggedOrderId) === String(order.id);
 
-                          {/* Resumen Financiero Rápido */}
-                          <div className="p-2 rounded-lg bg-carbon-950/80 border border-white/5 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400">Repuestos: {order.items?.length || 0}</span>
-                            <span className="font-extrabold text-amber-400">
-                              ${Number(order.costo_total || 0).toLocaleString()}
-                            </span>
-                          </div>
-
-                          {/* Botonera de Acciones y Fases */}
-                          <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-1">
-                            <div className="flex items-center gap-1">
-                              {prevStage && (
-                                <button
-                                  onClick={() => handleStageChange(order.id, prevStage)}
-                                  className="p-1 rounded bg-carbon-800 text-slate-400 hover:text-white hover:bg-carbon-700"
-                                  title={`Retroceder a ${prevStage}`}
+                        return (
+                          <div
+                            key={order.id}
+                            draggable={true}
+                            onDragStart={(e) => handleDragStart(e, order.id)}
+                            onDragEnd={handleDragEnd}
+                            className={`p-3 rounded-xl bg-carbon-950 border transition-all duration-200 space-y-3 cursor-grab active:cursor-grabbing select-none group relative ${
+                              isBeingDragged
+                                ? "opacity-35 scale-95 border-amber-500 border-dashed shadow-none"
+                                : "border-white/10 hover:border-amber-500/50 hover:shadow-xl hover:shadow-black/50 hover:-translate-y-1"
+                            }`}
+                          >
+                            {/* Barra Superior de la Tarjeta: Grip & Placa */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className="text-slate-500 group-hover:text-amber-400 transition-colors p-0.5 rounded cursor-grab"
+                                  title="Arrastra para mover entre columnas"
                                 >
-                                  <ChevronLeft className="w-3.5 h-3.5" />
+                                  <GripVertical className="w-4 h-4" />
+                                </div>
+                                {/* Placa Colombiana Oficial */}
+                                <div className="px-2.5 py-0.5 rounded bg-[#F8C100] text-black font-mono font-black text-xs border border-black/40 shadow-sm tracking-wider">
+                                  {order.placa}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                {order.slug && (
+                                  <Link
+                                    to={`/galeria/${order.slug}`}
+                                    target="_blank"
+                                    className="p-1 rounded-lg bg-carbon-900 border border-white/10 text-cyan-400 hover:text-white hover:bg-carbon-800"
+                                    title="Ver Showroom Público 4K"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                  </Link>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Miniatura Fotográfica */}
+                            <div className="relative h-28 rounded-lg overflow-hidden bg-carbon-900 border border-white/5">
+                              <img
+                                src={truckImg}
+                                alt={order.placa}
+                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                onError={(e) => {
+                                  e.target.src = DEFAULT_TRUCK_IMAGES.Kenworth;
+                                }}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/80 via-transparent to-transparent"></div>
+                              <div className="absolute bottom-1.5 left-2 right-2 flex items-center justify-between text-[10px] text-slate-300 font-bold drop-shadow">
+                                <span className="truncate">{order.marca}</span>
+                                <span className="text-amber-400">{order.color || "Acero"}</span>
+                              </div>
+                            </div>
+
+                            {/* Info de la Mula y Transportador */}
+                            <div>
+                              <div className="font-extrabold text-sm text-white truncate group-hover:text-amber-400 transition-colors">
+                                {order.marca} {order.linea}
+                              </div>
+                              <div className="text-xs text-slate-400 truncate mt-0.5 flex items-center gap-1">
+                                <span className="text-slate-500">Cliente:</span>
+                                <strong className="text-slate-300">{order.cliente}</strong>
+                              </div>
+                            </div>
+
+                            {/* Resumen Financiero Rápido */}
+                            <div className="p-2 rounded-lg bg-carbon-900/90 border border-white/5 flex items-center justify-between text-[11px]">
+                              <span className="text-slate-400 font-medium">Repuestos: {order.items?.length || 0}</span>
+                              <span className="font-extrabold text-amber-400 font-mono">
+                                ${Number(order.costo_total || 0).toLocaleString()}
+                              </span>
+                            </div>
+
+                            {/* Botonera de Acciones Rápidas */}
+                            <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-1">
+                              {/* Botones de Flecha de Respaldo */}
+                              <div className="flex items-center gap-1">
+                                {prevStage && (
+                                  <button
+                                    onClick={() => handleStageChange(order.id, prevStage)}
+                                    className="p-1 rounded-lg bg-carbon-900 text-slate-400 hover:text-white hover:bg-carbon-800 border border-white/5"
+                                    title={`Retroceder a ${prevStage}`}
+                                  >
+                                    <ChevronLeft className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                {nextStage && (
+                                  <button
+                                    onClick={() => handleStageChange(order.id, nextStage)}
+                                    className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-carbon-950 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                                    title={`Avanzar a ${nextStage}`}
+                                  >
+                                    <span>{nextStage}</span>
+                                    <ChevronRight className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Herramientas de Detalle & WhatsApp */}
+                              <div className="flex items-center gap-1">
+                                <button
+                                  onClick={() => handleOpenWhatsApp(order)}
+                                  className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-carbon-950 transition-colors"
+                                  title="Notificar Avance por WhatsApp"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
                                 </button>
-                              )}
-                              {nextStage && (
                                 <button
-                                  onClick={() => handleStageChange(order.id, nextStage)}
-                                  className="px-2 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-carbon-950 text-[10px] font-bold flex items-center gap-1"
-                                  title={`Avanzar a ${nextStage}`}
+                                  onClick={() => setInvoiceOrderData(order)}
+                                  className="p-1.5 rounded-lg bg-carbon-900 text-slate-400 hover:text-amber-400 hover:bg-carbon-800 border border-white/5 transition-colors"
+                                  title="Generar Factura Proforma / Liquidación"
                                 >
-                                  <span>{nextStage}</span>
+                                  <Receipt className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleOpenDetail(order)}
+                                  className="px-2 py-1 rounded-lg bg-carbon-900 text-slate-200 hover:bg-carbon-800 border border-white/5 text-[10px] font-bold flex items-center gap-1 hover:border-amber-500/30 transition-colors"
+                                  title="Abrir Ficha Técnica 360°"
+                                >
+                                  <span>Detalle</span>
                                   <ChevronRight className="w-3 h-3" />
                                 </button>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => handleOpenWhatsApp(order)}
-                                className="p-1 rounded bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-carbon-950 transition-colors"
-                                title="Notificar Avance por WhatsApp"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => setInvoiceOrderData(order)}
-                                className="p-1 rounded bg-carbon-800 text-slate-400 hover:text-amber-400"
-                                title="Generar Liquidación / Factura"
-                              >
-                                <Receipt className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleOpenDetail(order)}
-                                className="px-2 py-1 rounded bg-carbon-800 text-slate-200 hover:bg-carbon-700 text-[10px] font-bold flex items-center gap-1"
-                              >
-                                <span>Detalle 360°</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       ) : (
         /* Vista Lista de Archivo Histórico */
