@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { storageService } from "../services/firebaseService.js";
+import { uploadToCloudinary } from "../services/cloudinaryService.js";
 import { showErrorToast, showSuccessToast } from "../utils/alerts";
 import {
   UploadCloud,
@@ -130,11 +131,30 @@ export default function ImageUploader({
     };
     extractDimensions(blobUrl, meta);
 
-    // 2. Subida asíncrona a Firebase Storage
+    // 2. Subida asíncrona a Cloudinary (o fallback a Firebase Storage)
     setUploading(true);
     setProgress(5);
 
+    const hasCloudinary = Boolean(
+      import.meta.env.VITE_CLOUDINARY_CLOUD_NAME &&
+      import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+    );
+
     try {
+      if (hasCloudinary) {
+        const cRes = await uploadToCloudinary(file, {
+          folder: `mellos-truck/${category}`,
+          tags: `mellos_truck,${category}`,
+          onProgress: (pct) => setProgress(Math.max(10, pct)),
+        });
+        if (cRes && cRes.secure_url) {
+          notifyChange(cRes.secure_url);
+          showSuccessToast("¡Imagen optimizada y guardada en Cloudinary CDN!");
+          return;
+        }
+      }
+
+      // Fallback a Firebase Storage
       const res = await storageService.uploadFile(file, category, (pct) => {
         setProgress(Math.max(10, Math.round(pct)));
       });
@@ -143,9 +163,10 @@ export default function ImageUploader({
         showSuccessToast("¡Fotografía procesada y guardada en Storage!");
       }
     } catch (err) {
-      console.warn("Storage upload warn:", err);
-      // Notificar de manera amigable pero mantener el preview visible
-      showErrorToast("No se completó la subida a Storage (revisa reglas), pero se mantiene la vista previa.");
+      console.warn("Upload error:", err);
+      showErrorToast(
+        err?.message || "No se completó la subida remota, pero se mantiene la vista previa local."
+      );
     } finally {
       setUploading(false);
     }
