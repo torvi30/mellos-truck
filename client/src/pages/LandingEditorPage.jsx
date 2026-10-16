@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import ImageUploader from "../components/ImageUploader";
 import BeforeAfterSlider from "../components/BeforeAfterSlider";
 import { settingsService } from "../services/firebaseService.js";
@@ -24,23 +25,51 @@ import {
   Eye,
   Edit3,
   ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
   Image as ImageIcon,
   Check,
   HelpCircle,
   Star,
   Quote,
+  Crosshair,
+  Target,
+  DollarSign,
+  X,
+  MousePointerClick,
+  Move,
 } from "lucide-react";
 
-export default function LandingEditorPage() {
+const QUICK_CATEGORIES = [
+  "BOMPER ARTESANAL",
+  "VISERA AMERICANA",
+  'CHIMENEAS 8"',
+  "CORNETAS HADLEY",
+  "RINES PULIDOS",
+  "LUCES LED",
+  "ESTRIBOS & TANQUES",
+  "COPAS SPIKES",
+  "PINTURA TRICAPA",
+];
+
+export default function LandingEditorPage({ defaultTab }) {
+  const [searchParams] = useSearchParams();
+  const paramTab = searchParams.get("tab");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("slider"); // Default directly to slider/transformations for convenience
+  const [activeTab, setActiveTab] = useState(defaultTab || paramTab || "hotspots");
   const [sliderSubTab, setSliderSubTab] = useState("projects"); // "projects" | "specs" | "hotspots" | "texts"
   const [config, setConfig] = useState(null);
   const [activeProjectIndex, setActiveProjectIndex] = useState(0);
   const [activeHotspotIndex, setActiveHotspotIndex] = useState(0);
   const [activeTestimonialIndex, setActiveTestimonialIndex] = useState(0);
   const pinboardRef = useRef(null);
+
+  useEffect(() => {
+    if (defaultTab) setActiveTab(defaultTab);
+    else if (paramTab) setActiveTab(paramTab);
+  }, [defaultTab, paramTab]);
 
   const fetchConfig = async () => {
     setLoading(true);
@@ -208,12 +237,80 @@ export default function LandingEditorPage() {
   };
 
   // --- Handlers para Hotspots y Planos Detalle ---
-  const handlePinboardClick = (e) => {
-    if (!pinboardRef.current) return;
-    const currentHotspots = config?.beforeAfter?.hotspots || [];
+  const getActiveHotspots = () => {
+    const currentProj = config?.beforeAfter?.projects?.[activeProjectIndex];
+    if (currentProj?.hotspots && Array.isArray(currentProj.hotspots) && currentProj.hotspots.length > 0) {
+      return currentProj.hotspots;
+    }
+    return config?.beforeAfter?.hotspots || [];
+  };
+
+  const updateHotspotsState = (newHotspots) => {
+    const updatedProjects = config?.beforeAfter?.projects ? [...config.beforeAfter.projects] : [];
+    if (updatedProjects[activeProjectIndex]) {
+      updatedProjects[activeProjectIndex] = {
+        ...updatedProjects[activeProjectIndex],
+        hotspots: newHotspots,
+      };
+    }
+    setConfig({
+      ...config,
+      beforeAfter: {
+        ...config.beforeAfter,
+        hotspots: newHotspots,
+        projects: updatedProjects.length > 0 ? updatedProjects : config?.beforeAfter?.projects,
+      },
+    });
+  };
+
+  const updateHotspotField = (field, value) => {
+    const currentHotspots = getActiveHotspots();
     if (currentHotspots.length === 0) return;
     const targetIdx = activeHotspotIndex < currentHotspots.length ? activeHotspotIndex : 0;
+    const newHotspots = [...currentHotspots];
+    newHotspots[targetIdx] = {
+      ...newHotspots[targetIdx],
+      [field]: value,
+    };
+    updateHotspotsState(newHotspots);
+  };
 
+  const handleToggleActive = (index) => {
+    const currentHotspots = getActiveHotspots();
+    if (!currentHotspots[index]) return;
+    const newHotspots = [...currentHotspots];
+    const newState = newHotspots[index].active === false ? true : false;
+    newHotspots[index] = {
+      ...newHotspots[index],
+      active: newState,
+    };
+    updateHotspotsState(newHotspots);
+    showSuccessToast(
+      newState
+        ? `Punto #${index + 1} activado (Visible en el Showroom)`
+        : `Punto #${index + 1} desactivado (Oculto al público)`
+    );
+  };
+
+  const handleNudge = (deltaX, deltaY) => {
+    const currentHotspots = getActiveHotspots();
+    if (currentHotspots.length === 0) return;
+    const targetIdx = activeHotspotIndex < currentHotspots.length ? activeHotspotIndex : 0;
+    const currentSpot = currentHotspots[targetIdx];
+    const newX = Math.max(0, Math.min(100, (currentSpot.x ?? 50) + deltaX));
+    const newY = Math.max(0, Math.min(100, (currentSpot.y ?? 50) + deltaY));
+    const newHotspots = [...currentHotspots];
+    newHotspots[targetIdx] = {
+      ...currentSpot,
+      x: newX,
+      y: newY,
+    };
+    updateHotspotsState(newHotspots);
+  };
+
+  const handlePinboardClick = (e) => {
+    if (!pinboardRef.current) return;
+    const currentHotspots = getActiveHotspots();
     const rect = pinboardRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
@@ -222,57 +319,63 @@ export default function LandingEditorPage() {
     pctX = Math.max(0, Math.min(100, pctX));
     pctY = Math.max(0, Math.min(100, pctY));
 
+    if (currentHotspots.length === 0) {
+      const newSpot = {
+        id: `spot_${Date.now()}`,
+        tag: "BOMPER ARTESANAL",
+        title: "Pieza en Acero Inoxidable 304",
+        subtitle: "Corte láser y pulido tipo espejo artesanal.",
+        image: "/images/showroom/detail_bumper_chrome.jpg",
+        x: pctX,
+        y: pctY,
+        active: true,
+      };
+      updateHotspotsState([newSpot]);
+      setActiveHotspotIndex(0);
+      showSuccessToast(`¡Punto #1 creado en (${pctX}%, ${pctY}%)!`);
+      return;
+    }
+
+    const targetIdx = activeHotspotIndex < currentHotspots.length ? activeHotspotIndex : 0;
     const newHotspots = [...currentHotspots];
     newHotspots[targetIdx] = {
       ...newHotspots[targetIdx],
       x: pctX,
       y: pctY,
     };
-    setConfig({
-      ...config,
-      beforeAfter: {
-        ...config.beforeAfter,
-        hotspots: newHotspots,
-      },
-    });
-    showSuccessToast(`Punto #${targetIdx + 1} posicionado en (${pctX}%, ${pctY}%)`);
+    updateHotspotsState(newHotspots);
+    showSuccessToast(`📍 Punto #${targetIdx + 1} (${newHotspots[targetIdx].tag || 'Pieza'}) ubicado en (${pctX}%, ${pctY}%)`);
   };
 
   const handleAddHotspot = () => {
-    const currentHotspots = config?.beforeAfter?.hotspots || [];
+    const currentHotspots = getActiveHotspots();
     const newSpot = {
       id: `spot_${Date.now()}`,
       tag: "NUEVO ACCESORIO",
-      title: "Accesorio en Acero Inoxidable",
-      subtitle: "Corte láser y pulido espejo artesanal.",
+      title: "Accesorio en Acero Inoxidable 304",
+      subtitle: "Corte láser de precisión y pulido tipo espejo.",
       image: "/images/showroom/detail_bumper_chrome.jpg",
       x: 50,
       y: 50,
+      active: true,
     };
     const updated = [...currentHotspots, newSpot];
-    setConfig({
-      ...config,
-      beforeAfter: {
-        ...config.beforeAfter,
-        hotspots: updated,
-      },
-    });
+    updateHotspotsState(updated);
     setActiveHotspotIndex(updated.length - 1);
-    showSuccessToast("Detalle agregado. Puedes subir su foto y posicionar el punto.");
+    showSuccessToast("¡Nueva pieza agregada! Haz clic en la foto de la mula para ubicar el punto táctil.");
   };
 
-  const handleDeleteHotspot = (indexToDelete) => {
-    const currentHotspots = config?.beforeAfter?.hotspots || [];
+  const handleDeleteHotspot = async (indexToDelete) => {
+    const currentHotspots = getActiveHotspots();
+    const confirmed = await showConfirmAlert(
+      "¿Eliminar este punto interactivo?",
+      `Se eliminará el Punto #${indexToDelete + 1} (${currentHotspots[indexToDelete]?.tag || 'Pieza'}) de la exhibición.`
+    );
+    if (!confirmed) return;
     const updated = currentHotspots.filter((_, i) => i !== indexToDelete);
-    setConfig({
-      ...config,
-      beforeAfter: {
-        ...config.beforeAfter,
-        hotspots: updated,
-      },
-    });
+    updateHotspotsState(updated);
     setActiveHotspotIndex(Math.max(0, indexToDelete - 1));
-    showSuccessToast("Detalle eliminado.");
+    showSuccessToast("Punto interactivo eliminado.");
   };
 
   const handleAddTestimonial = () => {
@@ -333,6 +436,7 @@ export default function LandingEditorPage() {
   }
 
   const tabs = [
+    { id: "hotspots", label: "📍 Puntos Interactivos 360°", icon: Crosshair },
     { id: "slider", label: "Antes vs Después (Showroom)", icon: SplitSquareVertical },
     { id: "hero", label: "Portada (Hero)", icon: Sparkles },
     { id: "testimonials", label: "Testimonios en Ruta", icon: Star },
@@ -344,7 +448,7 @@ export default function LandingEditorPage() {
   const projects = config?.beforeAfter?.projects || [];
   const currentProject = projects[activeProjectIndex] || projects[0] || {};
   const specs = config?.beforeAfter?.specs || [];
-  const hotspots = config?.beforeAfter?.hotspots || [];
+  const hotspots = getActiveHotspots();
 
   return (
     <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-12">
@@ -406,7 +510,521 @@ export default function LandingEditorPage() {
         })}
       </div>
 
-      {/* 3. CONTENIDO: TAB 1 - TRANSFORMACIONES ANTES VS DESPUÉS (MÚLTIPLES MULAS, MÉTRICAS Y PLANOS DETALLE) */}
+      {/* 3. CONTENIDO: TAB 0 - GESTOR DEDICADO DE PUNTOS INTERACTIVOS 360° */}
+      {activeTab === "hotspots" && (
+        <div className="space-y-6">
+          {/* Banner de Control Superior */}
+          <div className="glass-card p-6 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-carbon-900 to-carbon-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="p-2 rounded-xl bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20">
+                  <Crosshair className="w-5 h-5" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
+                    <span>Control de Puntos Interactivos 360°</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      En Vivo
+                    </span>
+                  </h2>
+                  <p className="text-xs text-slate-300">
+                    Haz un clic directo sobre la foto de la mula para ubicar o mover la pieza seleccionada. Activa o desactiva puntos con el switch y edita todo su contenido técnico.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleAddHotspot}
+                className="px-4 py-2.5 rounded-xl text-xs font-black bg-amber-500 text-carbon-950 hover:brightness-110 shadow-lg shadow-amber-500/25 transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[3]" />
+                <span>+ Añadir Nueva Pieza</span>
+              </button>
+              <Link
+                to="/"
+                target="_blank"
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-carbon-900 hover:bg-carbon-850 text-slate-200 border border-white/10 hover:text-white transition-all flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Ver Portada en Vivo</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Selector de Mula en Exhibición */}
+          <div className="p-4 rounded-2xl bg-carbon-900 border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Truck className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-bold text-white uppercase tracking-wider">
+                  Mula de Exhibición Seleccionada ({projects.length})
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                Selecciona la mula sobre la que vas a ubicar los puntos
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+              {projects.map((proj, pIdx) => (
+                <button
+                  key={proj.id || pIdx}
+                  type="button"
+                  onClick={() => {
+                    setActiveProjectIndex(pIdx);
+                    setActiveHotspotIndex(0);
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                    activeProjectIndex === pIdx
+                      ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20 font-black"
+                      : "bg-carbon-950 text-slate-300 border border-white/10 hover:border-amber-500/40 hover:text-white"
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-current"></span>
+                  <span>{proj.name}</span>
+                  {proj.plate && (
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/30">
+                      {proj.plate}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Grid Principal: Columna Izquierda (Canvas Táctil) + Columna Derecha (Formulario de la Pieza) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* COLUMNA IZQUIERDA: LIENZO TÁCTIL 360° */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="glass-card p-4 rounded-2xl border border-white/10 space-y-3">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <MousePointerClick className="w-4 h-4 text-amber-400 animate-bounce" />
+                    <span className="text-xs font-extrabold text-white">
+                      Lienzo Táctil: {currentProject?.name} ({currentProject?.plate || "Showroom"})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold">
+                      Punto #{activeHotspotIndex + 1}: X={hotspots[activeHotspotIndex]?.x ?? 50}% | Y={hotspots[activeHotspotIndex]?.y ?? 50}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Banner de Ayuda Interactivo */}
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2 text-xs text-amber-300">
+                  <Target className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    <strong>Haz un clic en cualquier parte de la foto</strong> para mover el <strong>Punto #{activeHotspotIndex + 1}</strong> ({hotspots[activeHotspotIndex]?.tag || "Pieza"}) a esa coordenada exacta.
+                  </span>
+                </div>
+
+                {/* Canvas de la Imagen con Pines */}
+                <div
+                  ref={pinboardRef}
+                  onClick={handlePinboardClick}
+                  className="relative rounded-2xl overflow-hidden cursor-crosshair border-2 border-dashed border-amber-500/50 hover:border-amber-400 transition-colors select-none bg-carbon-950 shadow-2xl group"
+                  title="Haz clic sobre cualquier parte del camión para posicionar el punto"
+                >
+                  <img
+                    src={currentProject?.afterImage || "/images/showroom/kenworth_after.jpg"}
+                    alt="Lienzo Mula"
+                    className="w-full h-auto object-cover pointer-events-none block"
+                  />
+
+                  {/* Badge Superior */}
+                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-carbon-950/85 backdrop-blur-md border border-white/10 text-[10px] font-black text-amber-400 pointer-events-none">
+                    ★ MELLOS TRUCK • {currentProject?.badge || "ACERO ESPEJO 304"}
+                  </div>
+
+                  {/* Pines Interactivos sobre el Camión */}
+                  {hotspots.map((spot, idx) => {
+                    const isSelected = activeHotspotIndex === idx;
+                    const isActive = spot.active !== false;
+
+                    return (
+                      <div
+                        key={spot.id || idx}
+                        style={{ left: `${spot.x ?? 50}%`, top: `${spot.y ?? 50}%` }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveHotspotIndex(idx);
+                        }}
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-all duration-200 ${
+                          isSelected ? "z-30 scale-125" : "z-20 hover:scale-110"
+                        }`}
+                        title={`${spot.tag || 'Pieza'}: ${spot.title} (Clic para editar)`}
+                      >
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shadow-xl transition-all ${
+                            isSelected
+                              ? "bg-amber-400 text-carbon-950 ring-4 ring-cyan-400 shadow-cyan-500/50"
+                              : isActive
+                              ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/30 animate-pulse"
+                              : "bg-slate-700 text-slate-300 ring-2 ring-slate-500/50 opacity-70"
+                          }`}
+                        >
+                          {idx + 1}
+                        </div>
+
+                        {/* Etiqueta flotante del pin */}
+                        <div
+                          className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shadow-md pointer-events-none ${
+                            isSelected
+                              ? "bg-cyan-500 text-carbon-950 font-black"
+                              : isActive
+                              ? "bg-carbon-950/90 text-amber-300 border border-amber-500/30"
+                              : "bg-carbon-950/90 text-slate-400 border border-slate-700"
+                          }`}
+                        >
+                          {spot.tag || `Punto #${idx + 1}`}
+                          {!isActive && " (Oculto)"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Controles de Posicionamiento Fino */}
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs border-t border-white/5">
+                  <span className="text-slate-400 font-medium flex items-center gap-1.5">
+                    <Move className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Ajuste milimétrico (1% por paso):</span>
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleNudge(-1, 0)}
+                      className="p-1.5 rounded-lg bg-carbon-900 border border-white/10 hover:bg-carbon-800 text-white font-bold cursor-pointer"
+                      title="Mover 1% a la izquierda"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNudge(1, 0)}
+                      className="p-1.5 rounded-lg bg-carbon-900 border border-white/10 hover:bg-carbon-800 text-white font-bold cursor-pointer"
+                      title="Mover 1% a la derecha"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNudge(0, -1)}
+                      className="p-1.5 rounded-lg bg-carbon-900 border border-white/10 hover:bg-carbon-800 text-white font-bold cursor-pointer"
+                      title="Mover 1% arriba"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNudge(0, 1)}
+                      className="p-1.5 rounded-lg bg-carbon-900 border border-white/10 hover:bg-carbon-800 text-white font-bold cursor-pointer"
+                      title="Mover 1% abajo"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Vista Previa de la Tarjeta al Cliente */}
+              {hotspots[activeHotspotIndex] && (
+                <div className="glass-card p-4 rounded-2xl border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span className="text-xs font-black uppercase text-amber-400 flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Vista Previa: Tarjeta que verá el cliente al tocar el punto #{activeHotspotIndex + 1}</span>
+                    </span>
+                    <span className="text-[10px] text-slate-400">Simulación en vivo</span>
+                  </div>
+
+                  <div className="max-w-sm mx-auto p-4 rounded-2xl bg-carbon-900 border border-white/20 shadow-2xl space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                      <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
+                        {hotspots[activeHotspotIndex].tag || "PIEZA ARTESANAL"}
+                      </span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    </div>
+
+                    {hotspots[activeHotspotIndex].image && (
+                      <div className="h-28 rounded-xl overflow-hidden bg-carbon-950 border border-white/10">
+                        <img
+                          src={hotspots[activeHotspotIndex].image}
+                          alt={hotspots[activeHotspotIndex].title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-extrabold text-xs text-white leading-snug">
+                          {hotspots[activeHotspotIndex].title || "Título de la pieza"}
+                        </h4>
+                        {hotspots[activeHotspotIndex].price && (
+                          <span className="font-mono font-black text-amber-400 text-xs shrink-0 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                            ${Number(hotspots[activeHotspotIndex].price).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        {hotspots[activeHotspotIndex].subtitle || "Sin descripción asignada aún."}
+                      </p>
+                    </div>
+
+                    <div className="py-2 rounded-xl text-xs font-black bg-amber-500 text-carbon-950 flex items-center justify-center gap-1 shadow-md shadow-amber-500/20">
+                      <span>Cotizar esta pieza</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* COLUMNA DERECHA: FORMULARIO COMPLETO DE ADMINISTRACIÓN DE LA PIEZA */}
+            <div className="lg:col-span-5 space-y-4">
+              {/* Selector de Píldoras de Piezas */}
+              <div className="glass-card p-4 rounded-2xl border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white uppercase tracking-wider">
+                    Piezas Configuradas ({hotspots.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddHotspot}
+                    className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                    <span>+ Añadir</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {hotspots.map((spot, idx) => {
+                    const isSelected = activeHotspotIndex === idx;
+                    const isActive = spot.active !== false;
+
+                    return (
+                      <button
+                        key={spot.id || idx}
+                        type="button"
+                        onClick={() => setActiveHotspotIndex(idx)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                          isSelected
+                            ? "bg-amber-500 text-carbon-950 font-black shadow-md shadow-amber-500/20"
+                            : "bg-carbon-900 text-slate-300 border border-white/10 hover:border-white/20"
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isActive ? "bg-emerald-400" : "bg-slate-500"
+                          }`}
+                        ></span>
+                        <span>#{idx + 1}: {spot.tag || "Pieza"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Formulario de la Pieza Activa */}
+              {hotspots[activeHotspotIndex] ? (
+                <div className="glass-card p-5 rounded-2xl border border-amber-500/30 bg-carbon-950 space-y-4 shadow-xl">
+                  {/* Encabezado del Formulario + Toggle Switch */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black uppercase text-amber-400 tracking-wider">
+                        Editando Pieza #{activeHotspotIndex + 1}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHotspot(activeHotspotIndex)}
+                      className="text-xs text-red-400 hover:text-red-300 hover:underline flex items-center gap-1 cursor-pointer"
+                      title="Eliminar este punto interactivo"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  </div>
+
+                  {/* Switch Gigante de Activación / Visibilidad */}
+                  <div className="p-3.5 rounded-xl bg-carbon-900 border border-white/10 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-extrabold text-white">
+                        Estado del Punto en la Web Pública
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {hotspots[activeHotspotIndex].active !== false
+                          ? "Punto visible con animación en la portada y showroom"
+                          : "Punto oculto temporalmente (no visible para los clientes)"}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(activeHotspotIndex)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                        hotspots[activeHotspotIndex].active !== false
+                          ? "bg-emerald-500 text-carbon-950 shadow-md shadow-emerald-500/30 font-black"
+                          : "bg-carbon-800 text-slate-400 border border-white/10 hover:text-white"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          hotspots[activeHotspotIndex].active !== false
+                            ? "bg-carbon-950 animate-ping"
+                            : "bg-slate-500"
+                        }`}
+                      ></span>
+                      <span>
+                        {hotspots[activeHotspotIndex].active !== false
+                          ? "✓ ACTIVO"
+                          : "✕ OCULTO"}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Insignia / Categoría con Botones de Selección Rápida */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-slate-300">
+                        Insignia / Categoría de la Pieza (Badge)
+                      </label>
+                      <span className="text-[10px] text-slate-500">Selecciona o escribe libremente</span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => updateHotspotField("tag", cat)}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                            hotspots[activeHotspotIndex].tag === cat
+                              ? "bg-amber-500 text-carbon-950 font-black shadow-xs"
+                              : "bg-carbon-900 text-slate-400 hover:text-white border border-white/10"
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={hotspots[activeHotspotIndex].tag || ""}
+                      onChange={(e) => updateHotspotField("tag", e.target.value)}
+                      placeholder="Ej: BOMPER ARTESANAL, VISERA AMERICANA..."
+                      className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {/* Título de la Pieza */}
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Título Completo de la Pieza / Modificación
+                    </label>
+                    <input
+                      type="text"
+                      value={hotspots[activeHotspotIndex].title || ""}
+                      onChange={(e) => updateHotspotField("title", e.target.value)}
+                      placeholder='Ej: Bomper de Acero Inoxidable de 20" con Luces LED'
+                      className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {/* Especificación Técnica / Descripción Detallada */}
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Especificación Técnica / Descripción (Lo que quieras detallar)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={hotspots[activeHotspotIndex].subtitle || ""}
+                      onChange={(e) => updateHotspotField("subtitle", e.target.value)}
+                      placeholder="Ej: Corte láser de precisión calibre 10 con acabado tipo espejo, acoples de aire ocultos, soldadura TIG pulida y garantía de por vida."
+                      className="w-full px-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500 resize-none leading-relaxed"
+                    />
+                  </div>
+
+                  {/* Precio Referencial (Opcional) */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-slate-300">
+                        Precio Referencial COP (Opcional)
+                      </label>
+                      <span className="text-[10px] text-slate-500">Para cotización express</span>
+                    </div>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <DollarSign className="w-3.5 h-3.5" />
+                      </div>
+                      <input
+                        type="number"
+                        value={hotspots[activeHotspotIndex].price || ""}
+                        onChange={(e) => updateHotspotField("price", e.target.value)}
+                        placeholder="Ej: 2800000"
+                        className="w-full pl-8 pr-3.5 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Fotografía Macro en Primer Plano */}
+                  <div>
+                    <ImageUploader
+                      label="Fotografía Macro en Primer Plano (Detalle de la Pieza)"
+                      value={hotspots[activeHotspotIndex].image || ""}
+                      onChange={(url) => updateHotspotField("image", url)}
+                      category="catalog"
+                      mockupTitle={hotspots[activeHotspotIndex].title || "Pieza en Acero 304"}
+                      mockupBadge={hotspots[activeHotspotIndex].tag || "PLANO DETALLE"}
+                      mockupSubtitle={hotspots[activeHotspotIndex].subtitle || "Acabado artesanal"}
+                    />
+                  </div>
+
+                  {/* Botón Guardar Cambios */}
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+                    <span className="text-[11px] text-slate-400">
+                      Coordenadas: ({hotspots[activeHotspotIndex]?.x ?? 50}%, {hotspots[activeHotspotIndex]?.y ?? 50}%)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="px-5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-600 text-carbon-950 shadow-md shadow-amber-500/20 hover:brightness-110 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{saving ? "Guardando..." : "Guardar Cambios"}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="glass-card p-10 rounded-2xl text-center space-y-3 border border-white/10 text-slate-400">
+                  <Crosshair className="w-8 h-8 mx-auto text-amber-500/50" />
+                  <p className="text-xs">No hay piezas seleccionadas.</p>
+                  <button
+                    type="button"
+                    onClick={handleAddHotspot}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 cursor-pointer"
+                  >
+                    + Crear Primera Pieza
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. CONTENIDO: TAB 1 - TRANSFORMACIONES ANTES VS DESPUÉS */}
       {activeTab === "slider" && (
         <div className="space-y-6">
           {/* Sub-navegación del Módulo de Transformaciones */}
@@ -736,257 +1354,26 @@ export default function LandingEditorPage() {
 
           {/* SUB-SECCIÓN 3: PLANOS DETALLE / PIEZAS INSTALADAS */}
           {sliderSubTab === "hotspots" && (
-            <div className="glass-card p-6 rounded-2xl space-y-6 border border-white/10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-amber-400" />
-                    <span>Planos Detalle: Piezas & Lujos Instalados</span>
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Estas son las tarjetas con fotos de piezas (Bomper, Visera, Rines) que aparecen bajo las 4 métricas.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAddHotspot}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-carbon-950 hover:brightness-110 transition-all flex items-center gap-1.5 self-start sm:self-auto"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                  <span>+ Añadir Nueva Pieza</span>
-                </button>
+            <div className="glass-card p-8 rounded-2xl border border-amber-500/30 text-center space-y-4 bg-gradient-to-b from-carbon-900 to-carbon-950">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/10">
+                <Crosshair className="w-7 h-7" />
               </div>
-
-              {/* Selector de Detalle */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {hotspots.map((spot, idx) => (
-                  <button
-                    key={spot.id || idx}
-                    type="button"
-                    onClick={() => setActiveHotspotIndex(idx)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                      activeHotspotIndex === idx
-                        ? "bg-amber-500 text-carbon-950 shadow-md shadow-amber-500/20"
-                        : "bg-carbon-900 text-slate-300 border border-white/10"
-                    }`}
-                  >
-                    <span>#{idx + 1}: {spot.tag || "Pieza"}</span>
-                  </button>
-                ))}
+              <div className="max-w-md mx-auto space-y-1">
+                <h3 className="text-lg font-black text-white">
+                  Lienzo Visual 360° de Puntos Interactivos
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Ahora puedes activar, ubicar y personalizar las piezas haciendo un clic directo sobre la foto de la mula con el nuevo gestor visual interactivo.
+                </p>
               </div>
-
-              {/* Formulario del Detalle Activo */}
-              {hotspots[activeHotspotIndex] && (
-                <div className="p-5 rounded-2xl bg-carbon-950 border border-white/10 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black uppercase text-amber-400">
-                        Editando Pieza #{activeHotspotIndex + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const spots = [...hotspots];
-                          const currentVal = spots[activeHotspotIndex].active !== false;
-                          spots[activeHotspotIndex].active = !currentVal;
-                          setConfig({
-                            ...config,
-                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                          });
-                          showSuccessToast(
-                            spots[activeHotspotIndex].active
-                              ? "Pieza activada (visible en la web)"
-                              : "Pieza desactivada (oculta en la web)"
-                          );
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
-                          hotspots[activeHotspotIndex].active !== false
-                            ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                            : "bg-carbon-900 text-slate-400 border-white/10"
-                        }`}
-                        title="Activar u ocultar este punto interactivo en la portada"
-                      >
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            hotspots[activeHotspotIndex].active !== false
-                              ? "bg-emerald-400 animate-pulse"
-                              : "bg-slate-500"
-                          }`}
-                        ></span>
-                        <span>
-                          {hotspots[activeHotspotIndex].active !== false
-                            ? "Punto Activo (Visible)"
-                            : "Punto Desactivado (Oculto)"}
-                        </span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteHotspot(activeHotspotIndex)}
-                      className="text-xs text-red-400 hover:underline flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Eliminar esta pieza</span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">Insignia / Etiqueta (Badge)</label>
-                      <input
-                        type="text"
-                        value={hotspots[activeHotspotIndex].tag || ""}
-                        onChange={(e) => {
-                          const spots = [...hotspots];
-                          spots[activeHotspotIndex].tag = e.target.value;
-                          setConfig({
-                            ...config,
-                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                          });
-                        }}
-                        placeholder='Ej: BOMPER ARTESANAL'
-                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">Título de la Pieza</label>
-                      <input
-                        type="text"
-                        value={hotspots[activeHotspotIndex].title || ""}
-                        onChange={(e) => {
-                          const spots = [...hotspots];
-                          spots[activeHotspotIndex].title = e.target.value;
-                          setConfig({
-                            ...config,
-                            beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                          });
-                        }}
-                        placeholder='Ej: Bomper de Acero Inoxidable de 20" con Luces LED'
-                        className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Descripción / Especificación Técnica</label>
-                    <input
-                      type="text"
-                      value={hotspots[activeHotspotIndex].subtitle || ""}
-                      onChange={(e) => {
-                        const spots = [...hotspots];
-                        spots[activeHotspotIndex].subtitle = e.target.value;
-                        setConfig({
-                          ...config,
-                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                        });
-                      }}
-                      placeholder="Ej: Corte láser de precisión con acabado tipo espejo y acoples de aire ocultos."
-                      className="w-full px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-xs text-white focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Foto de la Pieza con ImageUploader */}
-                  <div>
-                    <ImageUploader
-                      label="Fotografía en Primer Plano (Macro de la Pieza)"
-                      value={hotspots[activeHotspotIndex].image || ""}
-                      onChange={(url) => {
-                        const spots = [...hotspots];
-                        spots[activeHotspotIndex].image = url;
-                        setConfig({
-                          ...config,
-                          beforeAfter: { ...config.beforeAfter, hotspots: spots },
-                        });
-                      }}
-                      category="catalog"
-                      mockupTitle={hotspots[activeHotspotIndex].title || "Pieza en Acero 304"}
-                      mockupBadge={hotspots[activeHotspotIndex].tag || "PLANO DETALLE"}
-                      mockupSubtitle={hotspots[activeHotspotIndex].subtitle || "Acabado artesanal"}
-                    />
-                  </div>
-
-                  {/* Pinboard Opcional para Ubicación en la Mula */}
-                  <div className="pt-4 border-t border-white/10 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-bold text-white block">
-                          Ubicación del Punto Interactivo en la Mula
-                        </span>
-                        <p className="text-[11px] text-slate-400">
-                          Haz un clic directo sobre la parte de la foto donde va la pieza (ej: bomper, visera, rines, cornetas).
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">
-                          Coordenadas: ({hotspots[activeHotspotIndex]?.x || 50}%, {hotspots[activeHotspotIndex]?.y || 50}%)
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Selector de Camión de Referencia */}
-                    {projects.length > 1 && (
-                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                        <span className="text-[11px] text-slate-400 font-semibold whitespace-nowrap">
-                          Ver sobre camión:
-                        </span>
-                        {projects.map((proj, pIdx) => (
-                          <button
-                            key={proj.id || pIdx}
-                            type="button"
-                            onClick={() => setActiveProjectIndex(pIdx)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
-                              activeProjectIndex === pIdx
-                                ? "bg-amber-500 text-carbon-950 shadow-sm shadow-amber-500/20"
-                                : "bg-carbon-900 text-slate-300 border border-white/10 hover:text-white"
-                            }`}
-                          >
-                            {proj.name} {proj.plate ? `(${proj.plate})` : ""}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <div
-                      ref={pinboardRef}
-                      onClick={handlePinboardClick}
-                      className="relative max-w-xl mx-auto rounded-2xl overflow-hidden cursor-crosshair border-2 border-dashed border-amber-500/30 hover:border-amber-500 transition-colors select-none bg-carbon-900 shadow-2xl group"
-                    >
-                      <img
-                        src={currentProject?.afterImage || "/images/showroom/kenworth_after.jpg"}
-                        alt="Pinboard"
-                        className="w-full h-auto object-cover pointer-events-none"
-                      />
-
-                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-carbon-950/80 backdrop-blur-sm border border-white/10 text-[10px] font-mono text-slate-300 pointer-events-none">
-                        Haz clic para reubicar Punto #{activeHotspotIndex + 1}
-                      </div>
-
-                      {hotspots.map((spot, idx) => (
-                        <div
-                          key={spot.id || idx}
-                          style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                          className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center font-black text-xs transition-transform ${
-                            activeHotspotIndex === idx
-                              ? "bg-amber-500 text-carbon-950 ring-4 ring-amber-500/40 scale-125 z-20 shadow-lg shadow-amber-500/50"
-                              : "bg-carbon-950/90 text-white border border-white/40 z-10 hover:scale-110"
-                          }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveHotspotIndex(idx);
-                          }}
-                          title={`${spot.title} (Clic para seleccionar)`}
-                        >
-                          {idx + 1}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab("hotspots")}
+                className="px-6 py-2.5 rounded-xl text-xs font-black bg-amber-500 text-carbon-950 hover:brightness-110 shadow-lg shadow-amber-500/25 flex items-center gap-2 mx-auto cursor-pointer"
+              >
+                <span>Abrir Gestor de Puntos Interactivos 360°</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           )}
 

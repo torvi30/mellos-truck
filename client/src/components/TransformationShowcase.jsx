@@ -341,7 +341,14 @@ export default function TransformationShowcase({
                         )}
 
                         <div>
-                          <h4 className="font-bold text-xs text-white leading-snug">{spot.title}</h4>
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="font-bold text-xs text-white leading-snug">{spot.title}</h4>
+                            {spot.price && (
+                              <span className="font-mono font-black text-amber-400 text-[11px] shrink-0 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                                ${Number(spot.price).toLocaleString()}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[11px] text-slate-400 mt-1">{spot.subtitle}</p>
                         </div>
 
@@ -491,9 +498,16 @@ export default function TransformationShowcase({
                   )}
                 </div>
                 <div className="p-4 space-y-1.5 bg-carbon-900">
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-200 line-clamp-2 group-hover:text-amber-400 transition-colors">
-                    {spot.title}
-                  </h4>
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="font-bold text-xs sm:text-sm text-slate-200 line-clamp-2 group-hover:text-amber-400 transition-colors">
+                      {spot.title}
+                    </h4>
+                    {spot.price && (
+                      <span className="font-mono font-black text-amber-400 text-xs shrink-0 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                        ${Number(spot.price).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
                   {spot.subtitle && (
                     <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
                       {spot.subtitle}

@@ -18,6 +18,7 @@ import {
   Image,
   Sparkles,
   Sliders,
+  Crosshair,
   ExternalLink,
   LogOut,
   Menu,
@@ -69,6 +70,7 @@ export default function AdminLayout() {
   const navItems = [
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/workshop", label: "Taller & Patio", icon: Wrench },
+    { to: "/admin/hotspots", label: "Puntos Interactivos 360°", icon: Crosshair },
     { to: "/admin/quotes", label: "Cotizaciones", icon: FileText },
     { to: "/admin/inventory", label: "Inventario Container", icon: Package },
     { to: "/admin/clients", label: "Clientes", icon: Users },
@@ -81,6 +83,7 @@ export default function AdminLayout() {
   const MODULE_TITLES = {
     "/admin": { label: "Dashboard Ejecutivo", icon: LayoutDashboard },
     "/admin/workshop": { label: "Taller & Patio Kanban", icon: Wrench },
+    "/admin/hotspots": { label: "Puntos Interactivos 360° en Mulas", icon: Crosshair },
     "/admin/quotes": { label: "Cotizaciones de Transportadores", icon: FileText },
     "/admin/inventory": { label: "Inventario Container 4K", icon: Package },
     "/admin/clients": { label: "Directorio de Clientes", icon: Users },

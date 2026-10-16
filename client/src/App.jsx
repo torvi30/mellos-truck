@@ -50,6 +50,7 @@ function App() {
             <Route path="workshop" element={<WorkshopPage />} />
             <Route path="orders" element={<WorkshopPage />} />
             <Route path="landing" element={<LandingEditorPage />} />
+            <Route path="hotspots" element={<LandingEditorPage defaultTab="hotspots" />} />
             <Route path="settings" element={<LandingEditorPage />} />
             <Route path="studio" element={<MagicLinksStudioPage />} />
             <Route path="magic-links" element={<MagicLinksStudioPage />} />
