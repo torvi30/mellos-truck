@@ -53,5 +53,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+
+    // 8. Usuarios y Roles del Sistema (Autenticación y Perfil)
+    match /users/{userId} {
+      allow read, write: if true;
+    }
   }
 }
