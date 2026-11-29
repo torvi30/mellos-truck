@@ -1,82 +1,89 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-carbon-950: #07080b;
+  --color-carbon-900: #0c0e14;
+  --color-carbon-850: #12151e;
+  --color-carbon-800: #181d28;
+  --color-carbon-750: #1e2432;
+  --color-carbon-700: #242c3d;
+  --color-carbon-600: #343e54;
+
+  --color-truck-amber: #f59e0b;
+  --color-truck-amber-light: #fbbf24;
+  --color-truck-amber-dark: #d97706;
+  --color-truck-orange: #f97316;
+  --color-truck-red: #ef4444;
+  --color-truck-blue: #0284c7;
+  --color-truck-green: #10b981;
+
+  --color-chrome-50: #f8fafc;
+  --color-chrome-100: #f1f5f9;
+  --color-chrome-200: #e2e8f0;
+  --color-chrome-300: #cbd5e1;
+  --color-chrome-400: #94a3b8;
+  --color-chrome-500: #64748b;
+
+  --shadow-glow-amber: 0 0 25px -5px rgba(245, 158, 11, 0.45);
+  --shadow-glow-orange: 0 0 25px -5px rgba(249, 115, 22, 0.45);
+  --shadow-glow-cyan: 0 0 25px -5px rgba(6, 182, 212, 0.45);
+  --shadow-card-dark: 0 10px 30px -10px rgba(0, 0, 0, 0.7), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+}
 
 @layer base {
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  html {
-    scroll-behavior: smooth;
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   }
 
   body {
-    background-color: #07080b;
-    color: #f1f5f9;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    overflow-x: hidden;
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    margin: 0;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Ultra Sleek Custom Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #0c0e14;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #242c3d;
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #f59e0b;
+  html.dark body {
+    background-color: #0b0f19;
+    color: #f3f4f6;
   }
 }
 
-@layer utilities {
-  .glass-card {
-    background: rgba(18, 21, 30, 0.75);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .glass-card-hover {
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .glass-card-hover:hover {
-    border-color: rgba(245, 158, 11, 0.4);
-    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.8), 0 0 20px -4px rgba(245, 158, 11, 0.2);
-    transform: translateY(-2px);
-  }
-
-  .text-glow-amber {
-    text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
-  }
-
-  .text-glow-cyan {
-    text-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
-  }
-
-  .border-glow-amber {
-    box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
-  }
-
-  /* Aceleración GPU para animaciones suaves a 60/120fps */
-  .gpu-accelerated {
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    perspective: 1000px;
-    will-change: transform, opacity;
-  }
+/* Dark Industrial & Cinematic Glass Utilities */
+.glass-card {
+  background: rgba(18, 21, 30, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Estilos de Impresión Ejecutiva (Factura Proforma & Certificados 4K) */
+.glass-card-hover {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glass-card-hover:hover {
+  border-color: rgba(245, 158, 11, 0.4);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.8), 0 0 20px -4px rgba(245, 158, 11, 0.2);
+  transform: translateY(-2px);
+}
+
+.text-glow-amber {
+  text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+}
+
+.text-glow-cyan {
+  text-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+}
+
+.border-glow-amber {
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+}
+
+/* Executive Print Styles (Proforma Invoices & QR Receipts) */
 @media print {
   body {
     background-color: #ffffff !important;
@@ -96,3 +103,4 @@
     print-color-adjust: exact !important;
   }
 }
+

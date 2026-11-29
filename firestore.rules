@@ -1,62 +1,193 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // ============================================================
-    // REGLAS DE SEGURIDAD - MELLOS TRUCK S.A.S.
-    // Principio de mínimo privilegio para Plan Gratuito Spark $0
-    // ============================================================
+    // Safeguard helper: check if user profile document exists
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
 
-    // 1. Inventario Container (Productos)
-    // Lectura pública para la portada y catálogo.
-    // Escritura restringida para administradores o taller.
-    match /products/{productId} {
+    // Helper function to fetch user profile document safely (ADR 003)
+    function getUserData() {
+      return userExists() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data : {};
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Direct check for designated superadmin emails (ADR 007 & ADR 010) + user doc fallback
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email.lower() in [
+          'victortamayopine@gmail.com',
+          'victortamayopinc@gmail.com',
+          'danielb.alzate1@gmail.com'
+        ] || (userExists() && getUserData().role == 'superadmin')
+      );
+    }
+
+    function isAdminOf(companyId) {
+      return isAuthenticated() && 
+        getUserData().role == 'admin' && 
+        (getUserData().companyId == companyId || companyId == 'comp_global');
+    }
+
+    function isMemberOf(companyId) {
+      return isAuthenticated() && (getUserData().companyId == companyId || companyId == 'comp_global');
+    }
+
+    function isAdminOrMemberOf(companyId) {
+      return isMemberOf(companyId) || isSuperAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // CORE PLATFORM COLLECTIONS
+    // ══════════════════════════════════════════════════════════════════════
+
+    // Collection: /companies
+    // Public read for digital menus, landing pages & QR codes (ADR 011 & ADR 012)
+    match /companies/{companyId} {
       allow read: if true;
-      allow write: if true; // En modo local/desarrollo o if request.auth != null;
+      allow write: if isSuperAdmin();
+      allow update: if isAdminOf(companyId);
     }
 
-    // 2. Órdenes de Trabajo del Taller (Kanban & Patio)
-    match /work_orders/{orderId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // 3. Cotizaciones (Públicas para solicitar cupo o cotizar)
-    match /quotes/{quoteId} {
-      allow read, create, update, delete: if true;
-    }
-
-    // 4. Clientes y Vehículos
-    match /clients/{clientId} {
-      allow read, write: if true;
-    }
-
-    match /vehicles/{vehicleId} {
-      allow read, write: if true;
-    }
-
-    // 5. Showroom y Magic Links (Público para clientes por WhatsApp)
-    match /showroom/{showroomId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // 6. Galería Multimedia
-    match /gallery/{galleryId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // 7. Configuración de Portada (Landing Page CMS)
-    match /settings/{settingId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // 8. Usuarios y Roles del Sistema (Autenticación y Perfil)
+    // Collection: /users
     match /users/{userId} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAuthenticated() && (
+        resource == null || isAdminOf(resource.data.companyId)
+      );
+      allow create: if isAuthenticated() && (
+        isAdminOf(request.resource.data.companyId) && request.resource.data.role == 'user'
+      );
+      allow update, delete: if isAuthenticated() && (
+        isAdminOf(resource.data.companyId) && resource.data.role == 'user'
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // BAR & CAFÉ BUSINESS MODULE COLLECTIONS (ADR 009)
+    // All collections require companyId tenant isolation.
+    // ══════════════════════════════════════════════════════════════════════
+
+    // Collection: /menu_categories
+    // Admin manages; all members read; public read by companyId for QR menu
+    match /menu_categories/{docId} {
+      allow read: if true; // Public read for QR digital menu
+      allow create, update, delete: if isSuperAdmin() || (isAuthenticated() && (isAdminOf(request.resource.data.companyId) || isMemberOf(request.resource.data.companyId)));
+    }
+
+    // Collection: /menu_items
+    // Admin manages; all members read; public read for QR menu
+    match /menu_items/{docId} {
+      allow read: if true; // Public for QR digital menu
+      allow create, update, delete: if isSuperAdmin() || (isAuthenticated() && (isAdminOf(request.resource.data.companyId) || isMemberOf(request.resource.data.companyId)));
+    }
+
+    // Collection: /tables
+    // Admin creates/deletes; all members can update status
+    match /tables/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isMemberOf(resource.data.companyId));
+      allow create, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(request.resource.data.companyId));
+      allow update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(resource.data.companyId));
+    }
+
+    // Collection: /orders
+    // All members can create and read; admin can delete; public customers can create QR orders
+    match /orders/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isMemberOf(resource.data.companyId));
+      allow create: if isSuperAdmin() || (isAuthenticated() && isMemberOf(request.resource.data.companyId)) || (request.resource.data.origin == 'qr_mesa' && request.resource.data.companyId != null);
+      allow update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(resource.data.companyId));
+      allow delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /inventory_items
+    // Admin only manages; admin reads
+    match /inventory_items/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+      allow create: if isSuperAdmin() || (isAuthenticated() && isAdminOf(request.resource.data.companyId));
+      allow update, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /cash_sessions
+    // All members can open/close sessions; admin reads all
+    match /cash_sessions/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+      allow create: if isSuperAdmin() || (isAuthenticated() && isMemberOf(request.resource.data.companyId));
+      allow update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(resource.data.companyId));
+      allow delete: if isSuperAdmin();
+    }
+
+    // Collection: /reservations
+    // All members can create/read; admin manages all
+    match /reservations/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isMemberOf(resource.data.companyId));
+      allow create: if isSuperAdmin() || (isAuthenticated() && isMemberOf(request.resource.data.companyId));
+      allow update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(resource.data.companyId));
+      allow delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // HEAVY TRUCK WORKSHOP & CUSTOMIZATION MODULE COLLECTIONS (ADR 013)
+    // All collections require companyId tenant isolation.
+    // ══════════════════════════════════════════════════════════════════════
+
+    // Collection: /workshop_parts
+    // Container inventory parts; public read for showroom catalog preview; admin manages
+    match /workshop_parts/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(request.resource.data.companyId));
+    }
+
+    // Collection: /work_orders
+    // Workshop orders; members manage; public read for live truck tracker
+    match /work_orders/{docId} {
+      allow read: if true;
+      allow create, update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(request.resource.data.companyId));
+      allow delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /workshop_quotes
+    // Quotes; public can create (inbound leads); members manage
+    match /workshop_quotes/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(resource.data.companyId));
+      allow create: if true;
+      allow update, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /workshop_clients
+    // Workshop clients registry; members read/write; admin delete
+    match /workshop_clients/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isMemberOf(resource.data.companyId));
+      allow create, update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(request.resource.data.companyId));
+      allow delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /workshop_vehicles
+    // Workshop truck fleet registry; members read/write; admin delete
+    match /workshop_vehicles/{docId} {
+      allow read: if isSuperAdmin() || (isAuthenticated() && isMemberOf(resource.data.companyId));
+      allow create, update: if isSuperAdmin() || (isAuthenticated() && isAdminOrMemberOf(request.resource.data.companyId));
+      allow delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(resource.data.companyId));
+    }
+
+    // Collection: /workshop_showroom
+    // Curated showroom projects; public read for magic links; admin manages
+    match /workshop_showroom/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(request.resource.data.companyId));
+    }
+
+    // Collection: /workshop_landing_configs
+    // Workshop landing CMS config; public read; admin manages
+    match /workshop_landing_configs/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || (isAuthenticated() && isAdminOf(request.resource.data.companyId));
     }
   }
 }
